@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OtoServis.Api/OtoServis.Api.csproj" />
+    <Project Path="src/OtoServis.Application/OtoServis.Application.csproj" />
+    <Project Path="src/OtoServis.Domain/OtoServis.Domain.csproj" />
+    <Project Path="src/OtoServis.Infrastructure/OtoServis.Infrastructure.csproj" />
+  </Folder>
+</Solution>

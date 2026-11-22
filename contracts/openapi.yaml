@@ -1,0 +1,445 @@
+openapi: 3.0.3
+info:
+  title: Oto Servis SaaS API
+  version: 0.1.0-draft
+  description: |
+    Ön taslak: temel akışları gösterir; tüm modüllerin nihai sözleşmesi değildir.
+    İş kuralları ve açık kararlar için docs/mimari-taslak.md dosyasına bakın.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: Customers
+  - name: Vehicles
+  - name: Public history
+  - name: Work orders
+  - name: Collections
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Servis hesabına giriş yap
+      description: E-posta sistem genelinde benzersizdir; kullanıcının servisi hesaptan belirlenir.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password, minLength: 1 }
+      responses:
+        '200':
+          description: Kısa ömürlü erişim tokenı
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken, tokenType, expiresIn]
+                properties:
+                  accessToken: { type: string }
+                  tokenType: { type: string, enum: [Bearer] }
+                  expiresIn: { type: integer, description: Saniye cinsinden }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /customers:
+    get:
+      tags: [Customers]
+      operationId: listCustomers
+      summary: Mevcut servisin müşterilerini listele
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { in: query, name: search, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: Müşteri sayfası
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, totalCount]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Customer' } }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  totalCount: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Customers]
+      operationId: createCustomer
+      summary: Müşteri oluştur
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerInput' }
+      responses:
+        '201':
+          description: Oluşturuldu
+          headers:
+            Location: { description: Oluşturulan kaynağın URL'si, schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /customers/{id}:
+    get:
+      tags: [Customers]
+      operationId: getCustomer
+      summary: Mevcut servisin müşteri kaydını getir
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Müşteri
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /vehicles:
+    get:
+      tags: [Vehicles]
+      operationId: listVehicles
+      summary: Mevcut servisin araçlarını listele
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { in: query, name: vin, schema: { type: string, minLength: 17, maxLength: 17 } }
+      responses:
+        '200':
+          description: Araç sayfası
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, totalCount]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Vehicle' } }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  totalCount: { type: integer }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Vehicles]
+      operationId: createVehicle
+      summary: Mevcut serviste araç oluştur
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleInput' }
+      responses:
+        '201':
+          description: Oluşturuldu
+          headers:
+            Location: { description: Oluşturulan kaynağın URL'si, schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vehicle' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /vehicles/{id}:
+    get:
+      tags: [Vehicles]
+      operationId: getVehicle
+      summary: Mevcut servisin araç kaydını getir
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Araç
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vehicle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Vehicles]
+      operationId: updateVehicle
+      summary: Mevcut servisteki araç ve müşteri bağlantısını güncelle
+      description: Gönderilen alanlar kaynağın düzenlenebilir alanlarını tamamen değiştirir.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleInput' }
+      responses:
+        '200':
+          description: Güncellenen araç
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vehicle' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /public/vehicles/{vin}/history:
+    get:
+      tags: [Public history]
+      operationId: getPublicVehicleHistory
+      summary: VIN ile herkese açık tamamlanmış bakım geçmişini getir
+      description: |
+        Sadece Completed veya Delivered işlerin tamamlanma tarihi, servis adı ve
+        yayımlanmaya uygun işlem açıklaması döner. Kayıt yoksa boş liste döner.
+        VIN gizli değildir; URL/log/önbellek politikaları buna göre tasarlanmalıdır.
+      security: []
+      parameters:
+        - in: path
+          name: vin
+          required: true
+          schema: { type: string, minLength: 17, maxLength: 17 }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Yeniden eskiye sıralı geçmiş; kayıt yoksa items boş dizidir.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, totalCount]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [completedAt, companyName, workDescription]
+                      properties:
+                        completedAt: { type: string, format: date-time }
+                        companyName: { type: string }
+                        workDescription: { type: string }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  totalCount: { type: integer }
+              example:
+                items:
+                  - { completedAt: '2026-11-12T10:30:00Z', companyName: Örnek Oto Servis, workDescription: Yağ ve filtre değişimi }
+                page: 1
+                pageSize: 20
+                totalCount: 1
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /work-orders:
+    post:
+      tags: [Work orders]
+      operationId: createWorkOrder
+      summary: Yeni iş emri oluştur
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [customerId, vehicleId, entryKm, customerComplaint]
+              properties:
+                customerId: { type: string, format: uuid }
+                vehicleId: { type: string, format: uuid }
+                entryKm: { type: integer, minimum: 0 }
+                customerComplaint: { type: string, minLength: 1, maxLength: 4000 }
+      responses:
+        '201':
+          description: Oluşturuldu
+          headers:
+            Location: { description: Oluşturulan kaynağın URL'si, schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /work-orders/{id}:
+    get:
+      tags: [Work orders]
+      operationId: getWorkOrder
+      summary: İş emrini getir
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: İş emri
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkOrder' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /work-orders/{id}/status:
+    patch:
+      tags: [Work orders]
+      operationId: changeWorkOrderStatus
+      summary: İş emri durumunu değiştir
+      description: Geçerli durum geçişleri ve tamamlanmış işin düzeltilmesi ayrıca kararlaştırılacaktır.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [newStatus, version]
+              properties:
+                newStatus: { $ref: '#/components/schemas/WorkOrderStatus' }
+                version: { type: integer, minimum: 1, description: Son görülen kayıt sürümü }
+                holdReason: { type: string, maxLength: 500, nullable: true }
+                statusNote: { type: string, maxLength: 1000, nullable: true }
+      responses:
+        '200':
+          description: Güncellenen iş emri
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /collections:
+    post:
+      tags: [Collections]
+      operationId: createCollection
+      summary: Müşteri tahsilatı kaydet
+      description: İş emirlerine dağıtım ve fazla ödeme kuralları henüz kesinleşmemiştir.
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [customerId, amount, paymentMethod]
+              properties:
+                customerId: { type: string, format: uuid }
+                workOrderId: { type: string, format: uuid, nullable: true }
+                amount: { type: string, pattern: '^\d+\.\d{2}$', example: '1250.00', description: Pozitif tutar, iki ondalıklı decimal metin }
+                paymentMethod: { type: string, enum: [Cash, CreditCard, BankTransfer] }
+      responses:
+        '201':
+          description: Tahsilat oluşturuldu
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, customerId, amount, paymentMethod, createdAt]
+                properties:
+                  id: { type: string, format: uuid }
+                  customerId: { type: string, format: uuid }
+                  workOrderId: { type: string, format: uuid, nullable: true }
+                  amount: { type: string, example: '1250.00' }
+                  paymentMethod: { type: string, enum: [Cash, CreditCard, BankTransfer] }
+                  createdAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    PageSize: { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        İstemci işlem başına benzersiz anahtar üretir. Aynı tenant, endpoint,
+        anahtar ve aynı gövde ile tekrar denenirse önceki sonuç döner; farklı gövde 409 verir.
+        Saklama süresi ve hata tekrar politikası uygulama öncesinde belirlenecektir.
+      schema: { type: string, minLength: 1, maxLength: 128 }
+  schemas:
+    CustomerInput:
+      type: object
+      required: [customerType, fullName, phone]
+      properties:
+        customerType: { type: string, enum: [Individual, Corporate] }
+        fullName: { type: string, minLength: 1, maxLength: 200 }
+        phone: { type: string, minLength: 1, maxLength: 30 }
+    Customer:
+      allOf:
+        - { $ref: '#/components/schemas/CustomerInput' }
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+    VehicleInput:
+      type: object
+      required: [customerId, plateNumber, brand, model]
+      properties:
+        customerId: { type: string, format: uuid }
+        plateNumber: { type: string, minLength: 1, maxLength: 20 }
+        vin: { type: string, minLength: 17, maxLength: 17, nullable: true }
+        brand: { type: string, minLength: 1, maxLength: 100 }
+        model: { type: string, minLength: 1, maxLength: 100 }
+        currentKm: { type: integer, minimum: 0, nullable: true }
+    Vehicle:
+      allOf:
+        - { $ref: '#/components/schemas/VehicleInput' }
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+    WorkOrderStatus: { type: string, enum: [Waiting, InProgress, OnHold, Completed, Delivered, Cancelled] }
+    WorkOrder:
+      type: object
+      required: [id, workOrderNo, customerId, vehicleId, status, entryKm, version]
+      properties:
+        id: { type: string, format: uuid }
+        workOrderNo: { type: string }
+        customerId: { type: string, format: uuid }
+        vehicleId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/WorkOrderStatus' }
+        entryKm: { type: integer, minimum: 0 }
+        version: { type: integer, minimum: 1 }
+    Problem:
+      type: object
+      required: [type, title, status, traceId]
+      properties:
+        type: { type: string, description: Sorun türü URI referansı }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        traceId: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+  responses:
+    BadRequest:
+      description: Geçersiz istek veya doğrulama hatası
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Unauthorized:
+      description: Kimlik bilgileri geçersiz veya oturum gerekli
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    NotFound:
+      description: Kaynak bulunamadı veya mevcut tenant kapsamında değil
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Conflict:
+      description: Tekrarlı kayıt, sürüm veya iş kuralı çakışması
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    RateLimited:
+      description: İstek sınırı aşıldı
+      headers:
+        Retry-After: { description: Yeniden deneme için saniye, schema: { type: integer, minimum: 0 } }
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }

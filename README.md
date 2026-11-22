@@ -1,0 +1,30 @@
+# OtoServisApp
+
+Bağımsız backend ve frontend başlangıç yapısı. API yalnızca `/health` kontrolünü içerir; işlevsel servis API'leri, kimlik doğrulama, yetkilendirme, veritabanı ve testler henüz uygulanmamıştır. Bu yapı üretim ortamına hazır değildir.
+
+## Gereksinimler
+
+- .NET 10 SDK (yalnızca runtime yeterli değildir). `backend/global.json` 10.0.100 veya daha yeni 10.0 SDK özellik sürümünü seçer.
+- Node.js 20.19+ veya 22.12+; frontend sürümü Node 22 üzerinde geliştirilmek üzere hazırlanmıştır.
+
+## Çalıştırma
+
+```powershell
+cd backend
+dotnet restore OtoServis.slnx
+dotnet run --project src/OtoServis.Api --launch-profile http
+```
+
+API sağlık kontrolü: http://localhost:5080/health
+
+Başka bir terminalde:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend: http://localhost:5173. Frontend API adresini değiştirmek için `.env.example` dosyasını `.env.local` olarak kopyalayın. `VITE_` değişkenleri tarayıcıya açıktır, gizli bilgi içermez.
+
+Üretimde TLS, ters proxy ve güvenilir proxy/IP ayarları ayrıca yapılandırılmalıdır. Bu başlangıçtaki IP bazlı limit, proxy arkasında doğru istemci IP'si güvenli biçimde yapılandırılana kadar istemcileri doğru ayıramayabilir. CORS ve AllowedHosts üretimde açıkça ayarlanmalıdır. `.env.example` belgeler; .NET tarafından otomatik okunmaz.
