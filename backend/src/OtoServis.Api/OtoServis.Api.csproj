@@ -5,6 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../OtoServis.Application/OtoServis.Application.csproj" />
     <ProjectReference Include="../OtoServis.Infrastructure/OtoServis.Infrastructure.csproj" />
   </ItemGroup>

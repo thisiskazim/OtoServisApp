@@ -1,6 +1,10 @@
+using Microsoft.EntityFrameworkCore;
+using OtoServis.Infrastructure;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<OtoServisDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
