@@ -5,4 +5,7 @@
     <Project Path="src/OtoServis.Domain/OtoServis.Domain.csproj" />
     <Project Path="src/OtoServis.Infrastructure/OtoServis.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OtoServis.Domain.Tests/OtoServis.Domain.Tests.csproj" />
+  </Folder>
 </Solution>

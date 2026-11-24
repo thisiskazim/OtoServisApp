@@ -1,6 +1,6 @@
 # OtoServisApp
 
-Bağımsız backend ve frontend başlangıç yapısı. API yalnızca `/health` kontrolünü içerir; işlevsel servis API'leri, kimlik doğrulama, yetkilendirme, veritabanı ve testler henüz uygulanmamıştır. Bu yapı üretim ortamına hazır değildir.
+Bağımsız backend ve frontend başlangıç yapısı. API yalnızca `/health` kontrolünü içerir. Domain katmanındaki `Tenant` ve `User` varlıkları ile bunların birim testleri hazırdır; işlevsel servis API'leri, kimlik doğrulama, yetkilendirme ve veritabanı henüz uygulanmamıştır. Bu yapı üretim ortamına hazır değildir. Varlıklar, test komutu ve sıradaki adımlar için [backend rehberine](backend/README.md) bakın.
 
 ## Gereksinimler
 
