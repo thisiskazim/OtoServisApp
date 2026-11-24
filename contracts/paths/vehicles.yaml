@@ -1,0 +1,76 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+collection:
+  get:
+    tags: [Vehicles]
+    operationId: listVehicles
+    summary: Mevcut servisin araçlarını listele
+    parameters:
+      - { $ref: '../shared/pagination.yaml#/Page' }
+      - { $ref: '../shared/pagination.yaml#/PageSize' }
+      - { in: query, name: vin, schema: { type: string, minLength: 17, maxLength: 17 } }
+    responses:
+      '200':
+        description: Araç sayfası
+        content:
+          application/json:
+            schema: { $ref: '../schemas/vehicle.yaml#/VehiclePage' }
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+  post:
+    tags: [Vehicles]
+    operationId: createVehicle
+    summary: Mevcut serviste araç oluştur
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/vehicle.yaml#/VehicleInput' }
+    responses:
+      '201':
+        description: Oluşturuldu
+        headers:
+          Location: { description: Oluşturulan kaynağın URL'si, schema: { type: string } }
+        content:
+          application/json:
+            schema: { $ref: '../schemas/vehicle.yaml#/Vehicle' }
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '409': { $ref: '../shared/errors.yaml#/Conflict' }
+
+by-id:
+  get:
+    tags: [Vehicles]
+    operationId: getVehicle
+    summary: Mevcut servisin araç kaydını getir
+    parameters:
+      - { $ref: '../shared/parameters.yaml#/Id' }
+    responses:
+      '200':
+        description: Araç
+        content:
+          application/json:
+            schema: { $ref: '../schemas/vehicle.yaml#/Vehicle' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '404': { $ref: '../shared/errors.yaml#/NotFound' }
+  put:
+    tags: [Vehicles]
+    operationId: updateVehicle
+    summary: Mevcut servisteki araç ve müşteri bağlantısını güncelle
+    description: Gönderilen alanlar kaynağın düzenlenebilir alanlarını tamamen değiştirir.
+    parameters:
+      - { $ref: '../shared/parameters.yaml#/Id' }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/vehicle.yaml#/VehicleInput' }
+    responses:
+      '200':
+        description: Güncellenen araç
+        content:
+          application/json:
+            schema: { $ref: '../schemas/vehicle.yaml#/Vehicle' }
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '404': { $ref: '../shared/errors.yaml#/NotFound' }
+      '409': { $ref: '../shared/errors.yaml#/Conflict' }

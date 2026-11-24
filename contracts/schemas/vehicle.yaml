@@ -1,0 +1,28 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+VehicleInput:
+  type: object
+  required: [customerId, plateNumber, brand, model]
+  properties:
+    customerId: { type: string, format: uuid }
+    plateNumber: { type: string, minLength: 1, maxLength: 20 }
+    vin: { type: string, minLength: 17, maxLength: 17, nullable: true }
+    brand: { type: string, minLength: 1, maxLength: 100 }
+    model: { type: string, minLength: 1, maxLength: 100 }
+    currentKm: { type: integer, minimum: 0, nullable: true }
+
+Vehicle:
+  allOf:
+    - { $ref: 'vehicle.yaml#/VehicleInput' }
+    - type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+
+VehiclePage:
+  type: object
+  required: [items, page, pageSize, totalCount]
+  properties:
+    items: { type: array, items: { $ref: 'vehicle.yaml#/Vehicle' } }
+    page: { type: integer }
+    pageSize: { type: integer }
+    totalCount: { type: integer }

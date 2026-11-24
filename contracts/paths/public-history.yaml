@@ -1,0 +1,32 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+history:
+  get:
+    tags: [Public history]
+    operationId: getPublicVehicleHistory
+    summary: VIN ile herkese açık tamamlanmış bakım geçmişini getir
+    description: |
+      Sadece Completed veya Delivered işlerin tamamlanma tarihi, servis adı ve
+      yayımlanmaya uygun işlem açıklaması döner. Kayıt yoksa boş liste döner.
+      VIN gizli değildir; URL/log/önbellek politikaları buna göre tasarlanmalıdır.
+    security: []
+    parameters:
+      - in: path
+        name: vin
+        required: true
+        schema: { type: string, minLength: 17, maxLength: 17 }
+      - { $ref: '../shared/pagination.yaml#/Page' }
+      - { $ref: '../shared/pagination.yaml#/PageSize' }
+    responses:
+      '200':
+        description: Yeniden eskiye sıralı geçmiş; kayıt yoksa items boş dizidir.
+        content:
+          application/json:
+            schema: { $ref: '../schemas/public-history.yaml#/PublicHistoryPage' }
+            example:
+              items:
+                - { completedAt: '2026-11-12T10:30:00Z', companyName: Örnek Oto Servis, workDescription: Yağ ve filtre değişimi }
+              page: 1
+              pageSize: 20
+              totalCount: 1
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '429': { $ref: '../shared/errors.yaml#/RateLimited' }

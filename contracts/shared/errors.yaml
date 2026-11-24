@@ -1,0 +1,35 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+Problem:
+  type: object
+  required: [type, title, status, traceId]
+  properties:
+    type: { type: string, description: Sorun türü URI referansı }
+    title: { type: string }
+    status: { type: integer }
+    detail: { type: string }
+    traceId: { type: string }
+    errors:
+      type: object
+      additionalProperties: { type: array, items: { type: string } }
+
+BadRequest:
+  description: Geçersiz istek veya doğrulama hatası
+  content: { application/problem+json: { schema: { $ref: 'errors.yaml#/Problem' } } }
+
+Unauthorized:
+  description: Kimlik bilgileri geçersiz veya oturum gerekli
+  content: { application/problem+json: { schema: { $ref: 'errors.yaml#/Problem' } } }
+
+NotFound:
+  description: Kaynak bulunamadı veya mevcut tenant kapsamında değil
+  content: { application/problem+json: { schema: { $ref: 'errors.yaml#/Problem' } } }
+
+Conflict:
+  description: Tekrarlı kayıt, sürüm veya iş kuralı çakışması
+  content: { application/problem+json: { schema: { $ref: 'errors.yaml#/Problem' } } }
+
+RateLimited:
+  description: İstek sınırı aşıldı
+  headers:
+    Retry-After: { description: Yeniden deneme için saniye, schema: { type: integer, minimum: 0 } }
+  content: { application/problem+json: { schema: { $ref: 'errors.yaml#/Problem' } } }

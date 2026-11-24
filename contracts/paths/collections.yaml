@@ -1,0 +1,24 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+collection:
+  post:
+    tags: [Collections]
+    operationId: createCollection
+    summary: Müşteri tahsilatı kaydet
+    description: İş emirlerine dağıtım ve fazla ödeme kuralları henüz kesinleşmemiştir.
+    parameters:
+      - { $ref: '../shared/parameters.yaml#/IdempotencyKey' }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/collection.yaml#/CreateCollectionInput' }
+    responses:
+      '201':
+        description: Tahsilat oluşturuldu
+        content:
+          application/json:
+            schema: { $ref: '../schemas/collection.yaml#/Collection' }
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '404': { $ref: '../shared/errors.yaml#/NotFound' }
+      '409': { $ref: '../shared/errors.yaml#/Conflict' }

@@ -1,0 +1,17 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+PublicHistoryPage:
+  type: object
+  required: [items, page, pageSize, totalCount]
+  properties:
+    items:
+      type: array
+      items:
+        type: object
+        required: [completedAt, companyName, workDescription]
+        properties:
+          completedAt: { type: string, format: date-time }
+          companyName: { type: string }
+          workDescription: { type: string }
+    page: { type: integer }
+    pageSize: { type: integer }
+    totalCount: { type: integer }
