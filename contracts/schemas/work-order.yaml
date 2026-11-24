@@ -1,0 +1,34 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+WorkOrderStatus: { type: string, enum: [Waiting, InProgress, OnHold, Completed, Delivered, Cancelled] }
+
+WorkOrder:
+  type: object
+  required: [id, workOrderNo, customerId, vehicleId, status, entryKm, version]
+  properties:
+    id: { type: string, format: uuid }
+    workOrderNo: { type: string }
+    customerId: { type: string, format: uuid }
+    vehicleId: { type: string, format: uuid }
+    status: { $ref: 'work-order.yaml#/WorkOrderStatus' }
+    entryKm: { type: integer, minimum: 0 }
+    version: { type: integer, minimum: 1 }
+
+CreateWorkOrderInput:
+  type: object
+  additionalProperties: false
+  required: [customerId, vehicleId, entryKm, customerComplaint]
+  properties:
+    customerId: { type: string, format: uuid }
+    vehicleId: { type: string, format: uuid }
+    entryKm: { type: integer, minimum: 0 }
+    customerComplaint: { type: string, minLength: 1, maxLength: 4000 }
+
+ChangeWorkOrderStatusInput:
+  type: object
+  additionalProperties: false
+  required: [newStatus, version]
+  properties:
+    newStatus: { $ref: 'work-order.yaml#/WorkOrderStatus' }
+    version: { type: integer, minimum: 1, description: Son görülen kayıt sürümü }
+    holdReason: { type: string, maxLength: 500, nullable: true }
+    statusNote: { type: string, maxLength: 1000, nullable: true }

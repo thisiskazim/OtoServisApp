@@ -1,0 +1,22 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+login:
+  post:
+    tags: [Auth]
+    operationId: login
+    summary: Servis hesabına giriş yap
+    description: E-posta sistem genelinde benzersizdir; kullanıcının servisi hesaptan belirlenir.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/auth.yaml#/LoginInput' }
+    responses:
+      '200':
+        description: Kısa ömürlü erişim tokenı
+        content:
+          application/json:
+            schema: { $ref: '../schemas/auth.yaml#/LoginResponse' }
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '429': { $ref: '../shared/errors.yaml#/RateLimited' }

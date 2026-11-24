@@ -1,0 +1,25 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+CustomerInput:
+  type: object
+  required: [customerType, fullName, phone]
+  properties:
+    customerType: { type: string, enum: [Individual, Corporate] }
+    fullName: { type: string, minLength: 1, maxLength: 200 }
+    phone: { type: string, minLength: 1, maxLength: 30 }
+
+Customer:
+  allOf:
+    - { $ref: 'customer.yaml#/CustomerInput' }
+    - type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+
+CustomerPage:
+  type: object
+  required: [items, page, pageSize, totalCount]
+  properties:
+    items: { type: array, items: { $ref: 'customer.yaml#/Customer' } }
+    page: { type: integer }
+    pageSize: { type: integer }
+    totalCount: { type: integer }

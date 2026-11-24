@@ -1,0 +1,66 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+collection:
+  post:
+    tags: [Work orders]
+    operationId: createWorkOrder
+    summary: Yeni iş emri oluştur
+    parameters:
+      - { $ref: '../shared/parameters.yaml#/IdempotencyKey' }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/work-order.yaml#/CreateWorkOrderInput' }
+    responses:
+      '201':
+        description: Oluşturuldu
+        headers:
+          Location: { description: Oluşturulan kaynağın URL'si, schema: { type: string } }
+        content:
+          application/json:
+            schema: { $ref: '../schemas/work-order.yaml#/WorkOrder' }
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '404': { $ref: '../shared/errors.yaml#/NotFound' }
+      '409': { $ref: '../shared/errors.yaml#/Conflict' }
+
+by-id:
+  get:
+    tags: [Work orders]
+    operationId: getWorkOrder
+    summary: İş emrini getir
+    parameters:
+      - { $ref: '../shared/parameters.yaml#/Id' }
+    responses:
+      '200':
+        description: İş emri
+        content:
+          application/json:
+            schema: { $ref: '../schemas/work-order.yaml#/WorkOrder' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '404': { $ref: '../shared/errors.yaml#/NotFound' }
+
+status:
+  patch:
+    tags: [Work orders]
+    operationId: changeWorkOrderStatus
+    summary: İş emri durumunu değiştir
+    description: Geçerli durum geçişleri ve tamamlanmış işin düzeltilmesi ayrıca kararlaştırılacaktır.
+    parameters:
+      - { $ref: '../shared/parameters.yaml#/Id' }
+      - { $ref: '../shared/parameters.yaml#/IdempotencyKey' }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/work-order.yaml#/ChangeWorkOrderStatusInput' }
+    responses:
+      '200':
+        description: Güncellenen iş emri
+        content:
+          application/json:
+            schema: { $ref: '../schemas/work-order.yaml#/WorkOrder' }
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '404': { $ref: '../shared/errors.yaml#/NotFound' }
+      '409': { $ref: '../shared/errors.yaml#/Conflict' }

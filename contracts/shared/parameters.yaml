@@ -1,0 +1,12 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+
+IdempotencyKey:
+  name: Idempotency-Key
+  in: header
+  required: true
+  description: |
+    İstemci işlem başına benzersiz anahtar üretir. Aynı tenant, endpoint,
+    anahtar ve aynı gövde ile tekrar denenirse önceki sonuç döner; farklı gövde 409 verir.
+    Saklama süresi ve hata tekrar politikası uygulama öncesinde belirlenecektir.
+  schema: { type: string, minLength: 1, maxLength: 128 }

@@ -1,0 +1,16 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+LoginInput:
+  type: object
+  additionalProperties: false
+  required: [email, password]
+  properties:
+    email: { type: string, format: email }
+    password: { type: string, format: password, minLength: 1 }
+
+LoginResponse:
+  type: object
+  required: [accessToken, tokenType, expiresIn]
+  properties:
+    accessToken: { type: string }
+    tokenType: { type: string, enum: [Bearer] }
+    expiresIn: { type: integer, description: Saniye cinsinden }

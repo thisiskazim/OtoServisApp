@@ -1,0 +1,52 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+collection:
+  get:
+    tags: [Customers]
+    operationId: listCustomers
+    summary: Mevcut servisin müşterilerini listele
+    parameters:
+      - { $ref: '../shared/pagination.yaml#/Page' }
+      - { $ref: '../shared/pagination.yaml#/PageSize' }
+      - { in: query, name: search, schema: { type: string, maxLength: 100 } }
+    responses:
+      '200':
+        description: Müşteri sayfası
+        content:
+          application/json:
+            schema: { $ref: '../schemas/customer.yaml#/CustomerPage' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+  post:
+    tags: [Customers]
+    operationId: createCustomer
+    summary: Müşteri oluştur
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/customer.yaml#/CustomerInput' }
+    responses:
+      '201':
+        description: Oluşturuldu
+        headers:
+          Location: { description: Oluşturulan kaynağın URL'si, schema: { type: string } }
+        content:
+          application/json:
+            schema: { $ref: '../schemas/customer.yaml#/Customer' }
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+
+by-id:
+  get:
+    tags: [Customers]
+    operationId: getCustomer
+    summary: Mevcut servisin müşteri kaydını getir
+    parameters:
+      - { $ref: '../shared/parameters.yaml#/Id' }
+    responses:
+      '200':
+        description: Müşteri
+        content:
+          application/json:
+            schema: { $ref: '../schemas/customer.yaml#/Customer' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '404': { $ref: '../shared/errors.yaml#/NotFound' }

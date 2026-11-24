@@ -1,0 +1,21 @@
+# Bu dosya contracts/openapi.yaml üzerinden kullanılır.
+CreateCollectionInput:
+  type: object
+  additionalProperties: false
+  required: [customerId, amount, paymentMethod]
+  properties:
+    customerId: { type: string, format: uuid }
+    workOrderId: { type: string, format: uuid, nullable: true }
+    amount: { type: string, pattern: '^\d+\.\d{2}$', example: '1250.00', description: Pozitif tutar, iki ondalıklı decimal metin }
+    paymentMethod: { type: string, enum: [Cash, CreditCard, BankTransfer] }
+
+Collection:
+  type: object
+  required: [id, customerId, amount, paymentMethod, createdAt]
+  properties:
+    id: { type: string, format: uuid }
+    customerId: { type: string, format: uuid }
+    workOrderId: { type: string, format: uuid, nullable: true }
+    amount: { type: string, example: '1250.00' }
+    paymentMethod: { type: string, enum: [Cash, CreditCard, BankTransfer] }
+    createdAt: { type: string, format: date-time }
