@@ -20,3 +20,25 @@ login:
       '400': { $ref: '../shared/errors.yaml#/BadRequest' }
       '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
       '429': { $ref: '../shared/errors.yaml#/RateLimited' }
+
+register:
+  post:
+    tags: [Auth]
+    operationId: registerTenant
+    summary: Yeni servis ve kullanıcı hesabını oluştur
+    description: |
+      Servis ve ona bağlı tek kullanıcı aynı işlemde kaydedilir. Başarılı kayıtla
+      30 günlük deneme başlar. E-posta veya alt alan adı zaten kullanılıyorsa
+      409 döner. errors.email veya errors.subdomain alanı çakışan bilgiyi belirtir.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/auth.yaml#/RegisterTenantRequest' }
+    responses:
+      '201':
+        description: Servis ve kullanıcı oluşturuldu. Yanıt gövdesi boştur.
+      '400': { $ref: '../shared/errors.yaml#/BadRequest' }
+      '409': { $ref: '../shared/errors.yaml#/Conflict' }
+      '429': { $ref: '../shared/errors.yaml#/RateLimited' }

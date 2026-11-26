@@ -1,12 +1,26 @@
 using Microsoft.EntityFrameworkCore;
 using OtoServis.Infrastructure;
 using System.Threading.RateLimiting;
+using OtoServis.Application.Auth;
+using OtoServis.Infrastructure.Auth;
+using OtoServis.Application.Auth.Register;
+using OtoServis.Infrastructure.Auth.Register;
+using OtoServis.Api.Endpoints.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<OtoServisDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddProblemDetails();
+
+builder.Services.AddScoped<IPasswordService, PasswordService>();
+builder.Services.AddScoped<ITenantRegistrationRepository, TenantRegistrationRepository>();
+builder.Services.AddScoped<RegisterTenantHandler>();
+
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+        context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+});
 builder.Services.AddHealthChecks();
 builder.Services.AddCors(options =>
 {
@@ -37,7 +51,7 @@ app.UseExceptionHandler();
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.MapHealthChecks("/health");
-
+app.MapAuthEndpoints();
 app.Run();
 
 // Allows WebApplicationFactory-based integration tests to reference the entry point.

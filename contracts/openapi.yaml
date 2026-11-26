@@ -17,6 +17,8 @@ tags:
   - name: Work orders
   - name: Collections
 paths:
+  /auth/register:
+    $ref: './paths/auth.yaml#/register'
   /auth/login:
     $ref: './paths/auth.yaml#/login'
   /customers:

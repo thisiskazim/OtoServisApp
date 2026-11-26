@@ -14,3 +14,15 @@ LoginResponse:
     accessToken: { type: string }
     tokenType: { type: string, enum: [Bearer] }
     expiresIn: { type: integer, description: Saniye cinsinden }
+
+RegisterTenantRequest:
+  type: object
+  additionalProperties: false
+  required: [companyName, subdomain, phone, fullName, email, password]
+  properties:
+    companyName: { type: string, minLength: 1 }
+    subdomain: { type: string, minLength: 1, description: Servise ait benzersiz alt alan adı }
+    phone: { type: string, minLength: 1, description: Servis ve kullanıcı için ortak telefon numarası }
+    fullName: { type: string, minLength: 1 }
+    email: { type: string, format: email }
+    password: { type: string, format: password, minLength: 1, writeOnly: true }
