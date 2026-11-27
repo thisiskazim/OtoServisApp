@@ -13,7 +13,7 @@ public sealed class TenantRegistrationRepository : ITenantRegistrationRepository
     };
 
     private readonly OtoServisDbContext _dbContext;
-
+            
     public TenantRegistrationRepository(OtoServisDbContext dbContext)
     {
         _dbContext = dbContext;
@@ -21,7 +21,7 @@ public sealed class TenantRegistrationRepository : ITenantRegistrationRepository
 
     public Task<RegisterTenantResult> AddAsync(
         Tenant tenant,
-        User user,
+        User user,              
         CancellationToken cancellationToken)
     {
         _dbContext.Tenants.Add(tenant);

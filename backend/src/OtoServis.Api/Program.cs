@@ -5,16 +5,58 @@ using OtoServis.Application.Auth;
 using OtoServis.Infrastructure.Auth;
 using OtoServis.Application.Auth.Register;
 using OtoServis.Infrastructure.Auth.Register;
-using OtoServis.Api.Endpoints.Auth;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using OtoServis.Api.Auth;
+using OtoServis.Application.Auth.Login;
+using OtoServis.Infrastructure.Auth.Login;
+
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<OtoServisDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-
+builder.Services.AddControllers();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
 builder.Services.AddScoped<ITenantRegistrationRepository, TenantRegistrationRepository>();
 builder.Services.AddScoped<RegisterTenantHandler>();
+builder.Services.AddScoped<ILoginRepository, LoginRepository>();
+builder.Services.AddScoped<LoginHandler>();
+
+var encodedKey = builder.Configuration["Jwt:SigningKey"]
+    ?? throw new InvalidOperationException("Jwt:SigningKey tanımlanmalı.");
+
+var keyBytes = Convert.FromBase64String(encodedKey);
+
+if (keyBytes.Length < 32)
+    throw new InvalidOperationException("JWT anahtarı en az 32 bayt olmalı.");
+
+var signingKey = new SymmetricSecurityKey(keyBytes);
+
+builder.Services.AddSingleton(new JwtAccessTokens(
+    new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256)));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = JwtAccessTokens.Issuer,
+            ValidateAudience = true,
+            ValidAudience = JwtAccessTokens.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = signingKey,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
+builder.Services.AddAuthorization();
+
 
 builder.Services.AddProblemDetails(options =>
 {
@@ -51,7 +93,9 @@ app.UseExceptionHandler();
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.MapHealthChecks("/health");
-app.MapAuthEndpoints();
+app.MapControllers();
+app.UseAuthentication();
+app.UseAuthorization();
 app.Run();
 
 // Allows WebApplicationFactory-based integration tests to reference the entry point.
