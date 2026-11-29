@@ -25,6 +25,6 @@ npm install
 npm run dev
 ```
 
-Frontend: http://localhost:5173. Frontend API adresini değiştirmek için `.env.example` dosyasını `.env.local` olarak kopyalayın. `VITE_` değişkenleri tarayıcıya açıktır, gizli bilgi içermez.
+Kayıt ekranı: http://localhost:5173/register. IIS Express için örnek API adresini, yukarıdaki http profili için http://localhost:5080/api/v1 kullanın. Frontend API adresini değiştirmek için `.env.example` dosyasını `.env.local` olarak kopyalayın. `NEXT_PUBLIC_` değişkenleri tarayıcıya açıktır, gizli bilgi içermez.
 
 Üretimde TLS, ters proxy ve güvenilir proxy/IP ayarları ayrıca yapılandırılmalıdır. Bu başlangıçtaki IP bazlı limit, proxy arkasında doğru istemci IP'si güvenli biçimde yapılandırılana kadar istemcileri doğru ayıramayabilir. CORS ve AllowedHosts üretimde açıkça ayarlanmalıdır. `.env.example` belgeler; .NET tarafından otomatik okunmaz.

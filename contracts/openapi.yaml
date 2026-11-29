@@ -53,6 +53,8 @@ components:
     IdempotencyKey:
       $ref: './shared/parameters.yaml#/IdempotencyKey'
   schemas:
+    RegisterTenantRequest:
+      $ref: './schemas/auth.yaml#/RegisterTenantRequest'
     CustomerInput:
       $ref: './schemas/customer.yaml#/CustomerInput'
     Customer:

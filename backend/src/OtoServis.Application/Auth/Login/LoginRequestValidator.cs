@@ -1,10 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System.ComponentModel.DataAnnotations;
 
 namespace OtoServis.Application.Auth.Login
 {
-    internal class LoginRequestValidator
+    public static class LoginRequestValidator
     {
+        public static Dictionary<string, string[]> Validate(LoginRequest request)
+        {
+            var errors = new Dictionary<string, string[]>();
+
+            if (string.IsNullOrWhiteSpace(request.Email) ||
+                !new EmailAddressAttribute().IsValid(request.Email.Trim()))
+            {
+                errors["email"] = ["Geçerli bir e-posta adresi girin."];
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Password))
+                errors["password"] = ["Parola zorunludur."];
+
+            return errors;
+        }
     }
 }

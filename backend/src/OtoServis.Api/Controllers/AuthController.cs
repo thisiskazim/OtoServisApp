@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OtoServis.Api.Errors;
 using OtoServis.Application.Auth.Register;
-using System.ComponentModel.DataAnnotations;
 using OtoServis.Application.Auth.Login;
+using OtoServis.Api.Auth;
 
 namespace OtoServis.Api.Controllers
 {
@@ -59,16 +59,7 @@ namespace OtoServis.Api.Controllers
         [FromServices] JwtAccessTokens tokens,
         CancellationToken cancellationToken)
         {
-            var errors = new Dictionary<string, string[]>();
-
-            if (string.IsNullOrWhiteSpace(request.Email) ||
-                !new EmailAddressAttribute().IsValid(request.Email.Trim()))
-            {
-                errors["email"] = ["Geçerli bir e-posta adresi girin."];
-            }
-
-            if (string.IsNullOrWhiteSpace(request.Password))
-                errors["password"] = ["Parola zorunludur."];
+            var errors = LoginRequestValidator.Validate(request);
 
             if (errors.Count > 0)
                 return Results.ValidationProblem(errors, title: "Giriş bilgilerini kontrol edin.");
