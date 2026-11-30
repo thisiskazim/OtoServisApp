@@ -1,0 +1,21 @@
+import type { ComponentProps } from "react";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
+
+type TextareaFieldProps = ComponentProps<typeof Textarea> & {
+  id: string;
+  label: string;
+  error?: string;
+};
+
+export function TextareaField({ id, label, error, ...props }: TextareaFieldProps) {
+  const errorId = `${id}-error`;
+
+  return (
+    <Field data-invalid={Boolean(error)}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Textarea {...props} id={id} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} />
+      {error && <FieldError id={errorId}>{error}</FieldError>}
+    </Field>
+  );
+}

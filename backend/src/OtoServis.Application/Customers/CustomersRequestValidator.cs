@@ -16,11 +16,11 @@ public static class CustomersRequestValidator
 
         if (string.IsNullOrWhiteSpace(request.Phone))
             errors["phone"] = ["Telefon numarası zorunludur."];
-        else if (request.Phone.Trim().Length > Customer.PhoneMaxLength)
-            errors["phone"] = [$"Telefon numarası en fazla {Customer.PhoneMaxLength} karakter olabilir."];
+        else if (!Customer.HasValidPhoneFormat(request.Phone))
+            errors["phone"] = [Customer.InvalidPhoneFormatMessage];
 
-        if (request.SecondaryPhone?.Trim().Length > Customer.PhoneMaxLength)
-            errors["secondaryPhone"] = [$"İkinci telefon numarası en fazla {Customer.PhoneMaxLength} karakter olabilir."];
+        if (request.SecondaryPhone?.Trim().Length > Customer.SecondaryPhoneMaxLength)
+            errors["secondaryPhone"] = [$"İkinci telefon numarası en fazla {Customer.SecondaryPhoneMaxLength} karakter olabilir."];
 
         if (!Enum.IsDefined(request.CustomerType))
             errors["customerType"] = ["Geçerli bir müşteri türü seçilmelidir."];

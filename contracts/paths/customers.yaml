@@ -34,6 +34,7 @@ collection:
             schema: { $ref: '../schemas/customer.yaml#/Customer' }
       '400': { $ref: '../shared/errors.yaml#/BadRequest' }
       '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '409': { $ref: '../shared/errors.yaml#/Conflict' }
 
 by-id:
   get:

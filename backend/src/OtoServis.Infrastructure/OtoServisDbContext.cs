@@ -69,8 +69,10 @@ namespace OtoServis.Infrastructure
                     .OnDelete(DeleteBehavior.Restrict);
                 entity.Property(customer => customer.TenantId).IsConcurrencyToken();
                 entity.Property(customer => customer.FullName).HasMaxLength(Customer.FullNameMaxLength);
-                entity.Property(customer => customer.Phone).HasMaxLength(Customer.PhoneMaxLength);
-                entity.Property(customer => customer.SecondaryPhone).HasMaxLength(Customer.PhoneMaxLength);
+                entity.Property(customer => customer.Phone).HasMaxLength(Customer.PhoneLength);
+                entity.HasIndex(customer => new { customer.TenantId, customer.Phone }).IsUnique();
+                entity.ToTable(table => table.HasCheckConstraint("CK_Customers_Phone_Format", "\"Phone\" ~ '^0[0-9]{10}$'"));
+                entity.Property(customer => customer.SecondaryPhone).HasMaxLength(Customer.SecondaryPhoneMaxLength);
             });
 
             modelBuilder.Entity<User>(entity =>

@@ -53,8 +53,8 @@ namespace OtoServis.Infrastructure.Migrations
 
                     b.Property<string>("Phone")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)");
 
                     b.Property<string>("SecondaryPhone")
                         .HasMaxLength(30)
@@ -75,9 +75,13 @@ namespace OtoServis.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("TenantId", "Phone")
+                        .IsUnique();
 
-                    b.ToTable("Customers");
+                    b.ToTable("Customers", t =>
+                        {
+                            t.HasCheckConstraint("CK_Customers_Phone_Format", "\"Phone\" ~ '^0[0-9]{10}$'");
+                        });
                 });
 
             modelBuilder.Entity("OtoServis.Domain.Entities.Tenant", b =>

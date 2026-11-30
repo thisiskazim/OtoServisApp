@@ -5,7 +5,9 @@ namespace OtoServis.Domain.Entities;
 public sealed class Customer:TenantBaseEntity
 {
     public const int FullNameMaxLength = 200;
-    public const int PhoneMaxLength = 30;
+    public const int PhoneLength = 11;
+    public const int SecondaryPhoneMaxLength = 30;
+    public const string InvalidPhoneFormatMessage = "Telefon numarası 0 ile başlamalı ve 11 rakamdan oluşmalıdır.";
     public CustomerType CustomerType { get; private set; }
     public string FullName { get; private set; } = string.Empty;
     public string Phone { get; private set; } = string.Empty;
@@ -96,7 +98,6 @@ public sealed class Customer:TenantBaseEntity
         ArgumentException.ThrowIfNullOrWhiteSpace(phone);
 
         var trimmedName = fullName.Trim();
-        var trimmedPhone = phone.Trim();
         var trimmedSecondaryPhone = NormalizeOptional(secondaryPhone);
 
         if (trimmedName.Length > FullNameMaxLength)
@@ -106,14 +107,10 @@ public sealed class Customer:TenantBaseEntity
                 nameof(fullName));
         }
 
-        if (trimmedPhone.Length > PhoneMaxLength)
-        {
-            throw new ArgumentException(
-                "Telefon numarası en fazla 30 karakter olabilir.",
-                nameof(phone));
-        }
+        if (!HasValidPhoneFormat(phone))
+            throw new ArgumentException(InvalidPhoneFormatMessage, nameof(phone));
 
-        if (trimmedSecondaryPhone is { Length: > PhoneMaxLength })
+        if (trimmedSecondaryPhone is { Length: > SecondaryPhoneMaxLength })
         {
             throw new ArgumentException(
                 "İkinci telefon numarası en fazla 30 karakter olabilir.",
@@ -122,7 +119,7 @@ public sealed class Customer:TenantBaseEntity
 
         CustomerType = customerType;
         FullName = trimmedName;
-        Phone = trimmedPhone;
+        Phone = phone;
         SecondaryPhone = trimmedSecondaryPhone;
         Email = NormalizeOptional(email);
         Address = NormalizeOptional(address);
@@ -130,6 +127,9 @@ public sealed class Customer:TenantBaseEntity
         TaxNumber = NormalizeOptional(taxNumber);
         Notes = NormalizeOptional(notes);
     }
+
+    public static bool HasValidPhoneFormat(string phone) =>
+        phone.Length == PhoneLength && phone[0] == '0' && phone.All(char.IsAsciiDigit);
 
     private static string? NormalizeOptional(string? value)
     {

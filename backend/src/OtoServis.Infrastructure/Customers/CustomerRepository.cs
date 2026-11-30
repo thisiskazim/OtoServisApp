@@ -1,15 +1,21 @@
 using Microsoft.EntityFrameworkCore;
 using OtoServis.Application.Customers;
 using OtoServis.Domain.Entities;
+using OtoServis.Infrastructure.Persistence;
 
 namespace OtoServis.Infrastructure.Customers;
 
 public sealed class CustomerRepository(OtoServisDbContext dbContext) : ICustomerRepository
 {
-    public async Task AddAsync(Customer customer, CancellationToken cancellationToken)
+    private static readonly Dictionary<string, bool> PhoneConflicts = new()
+    {
+        ["IX_Customers_TenantId_Phone"] = false
+    };
+
+    public Task<bool> TryAddAsync(Customer customer, CancellationToken cancellationToken)
     {
         dbContext.Customers.Add(customer);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        return dbContext.SaveWithConflictHandlingAsync(true, PhoneConflicts, cancellationToken);
     }
 
     public Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken)

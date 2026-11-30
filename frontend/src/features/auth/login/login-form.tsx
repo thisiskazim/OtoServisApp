@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { TextField } from "@/components/forms/text-field";
 import { Button } from "@/components/ui/button";
-import { readApiProblem } from "@/lib/api/problem";
+import { setApiFormErrors } from "@/components/forms/set-api-form-errors";
 import { login, type LoginInput } from "./login-api";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -19,14 +19,7 @@ export function LoginForm() {
       await login(input);
       startTransition(() => router.replace("/anasayfa"));
     } catch (error) {
-      const problem = readApiProblem(error);
-      const emailError = problem.errors?.email?.[0];
-      const passwordError = problem.errors?.password?.[0];
-      if (emailError) setError("email", { message: emailError }, { shouldFocus: true });
-      if (passwordError) setError("password", { message: passwordError }, { shouldFocus: !emailError });
-      if (!emailError && !passwordError) {
-        setError("root", { message: problem.detail || problem.title || "Giriş yapılamadı." });
-      }
+      setApiFormErrors<LoginInput>(error, ["email", "password"], setError, "Giriş yapılamadı.");
     }
   }
 

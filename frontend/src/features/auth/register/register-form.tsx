@@ -6,7 +6,7 @@ import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/forms/text-field";
-import { readApiProblem } from "@/lib/api/problem";
+import { setApiFormErrors } from "@/components/forms/set-api-form-errors";
 import { registerTenant, type RegisterInput } from "./register-api";
 
 const fields = [
@@ -37,22 +37,9 @@ export function RegisterForm() {
     try {
       await registerTenant(input);
     } catch (error) {
-      const problem = readApiProblem(error);
-      let hasFieldError = false;
-
-      for (const { name } of fields) {
-        const message = problem.errors?.[name]?.[0];
-        if (message) {
-          setError(name, { message }, { shouldFocus: !hasFieldError });
-          hasFieldError = true;
-        }
-      }
-
-      if (!hasFieldError) {
-        setError("root", {
-          message: problem.detail || problem.title || "Kayıt tamamlanamadı.",
-        });
-      }
+      setApiFormErrors<RegisterInput>(
+        error, fields.map(field => field.name), setError, "Kayıt tamamlanamadı.",
+      );
       return;
     }
 

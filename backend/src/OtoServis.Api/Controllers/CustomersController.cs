@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OtoServis.Application.Customers;
+using OtoServis.Api.Errors;
 
 namespace OtoServis.Api.Controllers;
 
@@ -11,18 +12,22 @@ public sealed class CustomersController(CustomersHandler customersHandler) : Con
 {
     [HttpPost(Name = "createCustomer")]
     [HttpPost("~/musteriler", Name = "customersTenant")]
-    public async Task<ActionResult<CustomerResponse>> Create(
+    [ProducesResponseType<CustomerResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IResult> Create(
         [FromBody] CustomerRequest request, CancellationToken cancellationToken)
     {
         var errors = CustomersRequestValidator.Validate(request);
         if (errors.Count > 0)
         {
-            var problem = new ValidationProblemDetails(errors) { Title = "Kayıt bilgilerini kontrol edin." };
-            return ValidationProblem(problem);
+            return Results.ValidationProblem(errors, title: "Kayıt bilgilerini kontrol edin.");
         }
 
         var customer = await customersHandler.HandleAsync(request, cancellationToken);
-        return CreatedAtAction(nameof(GetById), new { id = customer.Id }, customer);
+        if (customer is null)
+            return ApiProblems.Conflict("phone", "Bu telefon numarasıyla kayıtlı bir müşteri zaten var.");
+
+        return Results.CreatedAtRoute("getCustomer", new { id = customer.Id }, customer);
     }
 
     [HttpGet("{id:guid}", Name = "getCustomer")]

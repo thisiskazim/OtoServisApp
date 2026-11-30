@@ -5,7 +5,7 @@ namespace OtoServis.Application.Customers;
 
 public sealed class CustomersHandler(ICustomerRepository customerRepository, ICurrentTenant currentTenant)
 {
-    public async Task<CustomerResponse> HandleAsync(CustomerRequest request, CancellationToken cancellationToken)
+    public async Task<CustomerResponse?> HandleAsync(CustomerRequest request, CancellationToken cancellationToken)
     {
         var tenantId = currentTenant.TenantId
             ?? throw new InvalidOperationException("Müşteri oluşturmak için servis kimliği gereklidir.");
@@ -15,8 +15,8 @@ public sealed class CustomersHandler(ICustomerRepository customerRepository, ICu
             request.SecondaryPhone, request.Email, request.Address,
             request.TaxOffice, request.TaxNumber, request.Notes);
 
-        await customerRepository.AddAsync(customer, cancellationToken);
-        return CustomerResponse.From(customer);
+        var created = await customerRepository.TryAddAsync(customer, cancellationToken);
+        return created ? CustomerResponse.From(customer) : null;
     }
 
     public async Task<CustomerResponse?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
