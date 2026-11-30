@@ -4,10 +4,8 @@ using System.Text;
 
 namespace OtoServis.Domain.Entities
 {
-    public sealed class Tenant
+    public sealed class Tenant: BaseEntity
     {
-        public Guid Id { get; private set; }
-
         public string CompanyName { get; private set; } = string.Empty;
         public string Subdomain { get; private set; } = string.Empty;
         public string Phone { get; private set; } = string.Empty;
@@ -24,33 +22,24 @@ namespace OtoServis.Domain.Entities
         public string WhatsAppSettingsJson { get; private set; } = "{}";
 
         public DateTimeOffset SubscriptionEndDate { get; private set; }
-        public DateTimeOffset CreatedAt { get; private set; }
 
-        public bool IsActive { get; private set; }
 
         private Tenant()
         {
         }
 
-        public Tenant(
-            string companyName,
-            string subdomain,
-            string phone)
+        public Tenant(string companyName, string subdomain, string phone)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(companyName);
             ArgumentException.ThrowIfNullOrWhiteSpace(subdomain);
             ArgumentException.ThrowIfNullOrWhiteSpace(phone);
 
-            Id = Guid.NewGuid();
-
             CompanyName = companyName.Trim();
             Subdomain = subdomain.Trim().ToLowerInvariant();
             Phone = phone.Trim();
 
-            CreatedAt = DateTimeOffset.UtcNow;
             SubscriptionEndDate = CreatedAt.AddDays(30);
 
-            IsActive = true;
         }
 
         public void UpdateCompanyInformation(
@@ -68,6 +57,8 @@ namespace OtoServis.Domain.Entities
             Address = address?.Trim();
             TaxOffice = taxOffice?.Trim();
             TaxNumber = taxNumber?.Trim();
+
+            MarkUpdated();
         }
 
         public bool HasWriteAccessAt(DateTimeOffset utcNow)
@@ -75,14 +66,6 @@ namespace OtoServis.Domain.Entities
             return IsActive && utcNow < SubscriptionEndDate;
         }
 
-        public void Activate()
-        {
-            IsActive = true;
-        }
-
-        public void Deactivate()
-        {
-            IsActive = false;
-        }
+   
     }
 }

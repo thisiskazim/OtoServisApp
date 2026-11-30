@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using OtoServis.Domain.Enums;
 using OtoServis.Infrastructure;
 using System.Threading.RateLimiting;
 using OtoServis.Application.Auth;
@@ -10,18 +12,26 @@ using Microsoft.IdentityModel.Tokens;
 using OtoServis.Api.Auth;
 using OtoServis.Application.Auth.Login;
 using OtoServis.Infrastructure.Auth.Login;
+using OtoServis.Application.Customers;
+using OtoServis.Infrastructure.Customers;
 
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<OtoServisDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<CustomerType>()));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentTenant, CurrentTenant>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
 builder.Services.AddScoped<ITenantRegistrationRepository, TenantRegistrationRepository>();
 builder.Services.AddScoped<RegisterTenantHandler>();
 builder.Services.AddScoped<ILoginRepository, LoginRepository>();
 builder.Services.AddScoped<LoginHandler>();
+
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<CustomersHandler>();
 
 var encodedKey = builder.Configuration["Jwt:SigningKey"]
     ?? throw new InvalidOperationException("Jwt:SigningKey tanımlanmalı.");
@@ -41,6 +51,16 @@ builder.Services
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                if (CurrentTenant.ReadTenantId(context.Principal) is null)
+                    context.Fail("Token geçerli bir servis kimliği içermiyor.");
+
+                return Task.CompletedTask;
+            }
+        };
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,

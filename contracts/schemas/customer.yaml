@@ -6,6 +6,12 @@ CustomerInput:
     customerType: { type: string, enum: [Individual, Corporate] }
     fullName: { type: string, minLength: 1, maxLength: 200 }
     phone: { type: string, minLength: 1, maxLength: 30 }
+    secondaryPhone: { type: string, nullable: true, maxLength: 30 }
+    email: { type: string, nullable: true, format: email }
+    address: { type: string, nullable: true }
+    taxOffice: { type: string, nullable: true }
+    taxNumber: { type: string, nullable: true }
+    notes: { type: string, nullable: true }
 
 Customer:
   allOf:

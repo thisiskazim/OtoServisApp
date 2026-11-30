@@ -11,7 +11,8 @@ namespace OtoServis.Api.Auth
     {
         public const string Issuer = "OtoServis.Auth";
         public const string Audience = "OtoServis.Api";
-        private const int LifetimeSeconds = 15 * 60;
+        internal const string TenantClaim = "tenant_id";
+        private const int LifetimeSeconds = 30 * 60;
 
         public LoginResponse Create(Guid userId, Guid tenantId)
         {
@@ -23,8 +24,8 @@ namespace OtoServis.Api.Auth
                 claims:
                 [
                     new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
-                new Claim("tenant_id", tenantId.ToString()),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                    new Claim(TenantClaim, tenantId.ToString()),
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 ],
                 notBefore: now,
                 expires: now.AddSeconds(LifetimeSeconds),

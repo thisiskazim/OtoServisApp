@@ -1,20 +1,48 @@
-using System;
-using System.Collections.Generic;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
+using OtoServis.Application.Auth;
 using OtoServis.Domain.Entities;
 
 namespace OtoServis.Infrastructure
 {
     public class OtoServisDbContext: DbContext
     {
-        public OtoServisDbContext(DbContextOptions<OtoServisDbContext> options)
-       : base(options)
+        private readonly ICurrentTenant _currentTenant;
+        private Guid? CurrentTenantId => _currentTenant.TenantId;
+
+        public OtoServisDbContext(DbContextOptions<OtoServisDbContext> options, ICurrentTenant currentTenant)
+            : base(options)
         {
+            _currentTenant = currentTenant;
         }
 
         public DbSet<Tenant> Tenants => Set<Tenant>();
         public DbSet<User> Users => Set<User>();
+        public DbSet<Customer> Customers => Set<Customer>();
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            EnsureCustomerOwnership();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            EnsureCustomerOwnership();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        private void EnsureCustomerOwnership()
+        {
+            foreach (var entry in ChangeTracker.Entries<Customer>())
+            {
+                if (entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                {
+                    var owner = entry.Property(customer => customer.TenantId);
+                    if (owner.CurrentValue != CurrentTenantId || owner.IsModified)
+                        throw new InvalidOperationException("Müşteri yalnızca kendi servisi tarafından değiştirilebilir.");
+                }
+            }
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -33,6 +61,17 @@ namespace OtoServis.Infrastructure
                 entity.Property(t => t.WhatsAppSettingsJson).HasColumnType("jsonb");
             });
 
+
+            modelBuilder.Entity<Customer>(entity =>
+            {
+                entity.HasQueryFilter(customer => customer.TenantId == CurrentTenantId);
+                entity.HasOne<Tenant>().WithMany().HasForeignKey(customer => customer.TenantId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.Property(customer => customer.TenantId).IsConcurrencyToken();
+                entity.Property(customer => customer.FullName).HasMaxLength(Customer.FullNameMaxLength);
+                entity.Property(customer => customer.Phone).HasMaxLength(Customer.PhoneMaxLength);
+                entity.Property(customer => customer.SecondaryPhone).HasMaxLength(Customer.PhoneMaxLength);
+            });
 
             modelBuilder.Entity<User>(entity =>
             {

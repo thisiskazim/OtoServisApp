@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { saveSession } from "@/lib/auth/session";
 
 export type LoginInput = {
   email: string;
@@ -13,5 +14,5 @@ type LoginResponse = {
 
 export async function login(input: LoginInput): Promise<void> {
   const { data } = await apiClient.post<LoginResponse>("/auth/login", input);
-  apiClient.defaults.headers.common.Authorization = `${data.tokenType} ${data.accessToken}`;
+  saveSession(data.accessToken);
 }

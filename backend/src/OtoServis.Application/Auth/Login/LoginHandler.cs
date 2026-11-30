@@ -15,7 +15,7 @@ namespace OtoServis.Application.Auth.Login
             var normalizedEmail = request.Email.Trim().ToUpperInvariant();
 
             var account = await accounts.FindByEmailAsync(
-                normalizedEmail, cancellationToken);
+                normalizedEmail, cancellationToken);    
 
             if (account is null)
                 return null;
