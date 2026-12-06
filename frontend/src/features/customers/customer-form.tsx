@@ -8,37 +8,68 @@ import { TextField } from "@/components/forms/text-field";
 import { TextareaField } from "@/components/forms/textarea-field";
 import { FieldLegend } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
-import { createCustomer, type CreateCustomerInput } from "./customer-api";
+import Link from "next/link";
+import { createCustomer, updateCustomer, type CustomerInput, type CustomerDetails } from "./customer-api";
 
-export function CustomerForm() {
-  const [saved, setSaved] = useState(false);
+
+type CustomerFormProps = {
+  customer?: CustomerDetails;
+};
+
+export function CustomerForm({ customer }: CustomerFormProps) {
+  const [savedId, setSavedId] = useState<string | null>(null);
+
   const {
     register, handleSubmit, reset, setError, watch,
     formState: { errors, isSubmitting },
-  } = useForm<CreateCustomerInput>({
+  } = useForm<CustomerInput>({
     shouldUnregister: true,
-    defaultValues: { customerType: "Individual", fullName: "", phone: "" },
+    defaultValues: {
+      customerType: customer?.customerType ?? "Individual",
+      fullName: customer?.fullName ?? "",
+      phone: customer?.phone ?? "",
+      secondaryPhone: customer?.secondaryPhone ?? "",
+      email: customer?.email ?? "",
+      address: customer?.address ?? "",
+      taxOffice: customer?.taxOffice ?? "",
+      taxNumber: customer?.taxNumber ?? "",
+      notes: customer?.notes ?? "",
+    },
   });
+
+
   const isCorporate = watch("customerType") === "Corporate";
 
-  async function onSubmit(input: CreateCustomerInput) {
-    setSaved(false);
+
+  async function onSubmit(input: CustomerInput) {
+    setSavedId(null);
+
     try {
-      await createCustomer(input);
-      reset();
-      setSaved(true);
+      if (customer) {
+        await updateCustomer(customer.id, input);
+        reset(input);
+        setSavedId(customer.id);
+      } else {
+        const id = await createCustomer(input);
+        reset();
+        setSavedId(id);
+      }
     } catch (error) {
-      setApiFormErrors<CreateCustomerInput>(
+      setApiFormErrors<CustomerInput>(
         error,
-        ["customerType", "fullName", "phone", "secondaryPhone", "email", "taxOffice", "taxNumber", "address", "notes"],
+        [
+          "customerType", "fullName", "phone", "secondaryPhone", "email",
+          "taxOffice", "taxNumber", "address", "notes",
+        ],
         setError,
-        "Müşteri kaydedilemedi.",
+        "Müşteri bilgileri kaydedilemedi.",
       );
     }
   }
 
+
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} onChange={() => setSaved(false)} className="grid gap-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} onChange={() => setSavedId(null)} className="grid gap-6">
       <fieldset disabled={isSubmitting} aria-label="Müşteri bilgileri" className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2 sm:max-w-xs">
           <SelectField id="customerType" label="Müşteri türü" error={errors.customerType?.message}
@@ -111,12 +142,22 @@ export function CustomerForm() {
         />
       </fieldset>
       {errors.root?.message && <p role="alert" className="text-sm text-destructive">{errors.root.message}</p>}
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
-        <p role="status" className="text-sm font-medium text-primary">{saved && "Müşteri kaydedildi."}</p>
+        <div role="status" className="text-sm text-primary">
+          {savedId && (customer ? "Müşteri güncellendi." : "Müşteri kaydedildi.")}
+          {savedId && !customer && (
+            <Link href={`/musteriler/${savedId}/duzenle`} className="ml-2 underline">
+              Müşteriyi düzenle
+            </Link>
+          )}
+        </div>
+
         <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
-          {isSubmitting ? "Kaydediliyor…" : "Müşteriyi kaydet"}
+          {isSubmitting ? "Kaydediliyor…" : customer ? "Değişiklikleri kaydet" : "Müşteriyi kaydet"}
         </Button>
       </div>
+
     </form>
   );
 }

@@ -39,4 +39,36 @@ public sealed class CustomersController(CustomersHandler customersHandler) : Con
 
         return Ok(customer);
     }
+
+    [HttpPut("{id:guid}", Name = "updateCustomer")]
+    public async Task<IResult> Update(
+    Guid id,
+    [FromBody] CustomerRequest request,
+    CancellationToken cancellationToken)
+    {
+        var errors = CustomersRequestValidator.Validate(request);
+
+        if (errors.Count > 0)
+            return Results.ValidationProblem(errors, title: "Müşteri bilgilerini kontrol edin.");
+
+        var result = await customersHandler.UpdateAsync(id, request, cancellationToken);
+
+        return result switch
+        {
+            UpdateCustomerResult.Updated =>
+                Results.NoContent(),
+
+            UpdateCustomerResult.NotFound =>
+                Results.Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Müşteri bulunamadı."),
+
+            UpdateCustomerResult.PhoneAlreadyInUse =>
+                ApiProblems.Conflict("phone", "Bu telefon numarasıyla kayıtlı bir müşteri zaten var."),
+
+            _ => throw new InvalidOperationException($"Bilinmeyen güncelleme sonucu: {result}")
+        };
+    }
+
+
 }

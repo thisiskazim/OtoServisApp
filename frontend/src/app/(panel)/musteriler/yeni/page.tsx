@@ -1,6 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { CustomerForm } from "@/features/customers/create/customer-form";
-
+import { CustomerForm } from "@/features/customers/customer-form";
 export default function NewCustomerPage() {
   return (
     <section className="grid w-full max-w-3xl gap-6">

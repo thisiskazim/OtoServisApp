@@ -1,5 +1,6 @@
 using OtoServis.Application.Auth;
 using OtoServis.Domain.Entities;
+using OtoServis.Domain.Enums;
 
 namespace OtoServis.Application.Customers;
 
@@ -23,5 +24,31 @@ public sealed class CustomersHandler(ICustomerRepository customerRepository, ICu
     {
         var customer = await customerRepository.GetByIdAsync(id, cancellationToken);
         return customer is null ? null : CustomerResponse.From(customer);
+    }
+
+    public async Task<UpdateCustomerResult> UpdateAsync(
+    Guid id,
+    CustomerRequest request,
+    CancellationToken cancellationToken)
+    {
+        var customer = await customerRepository.GetByIdAsync(id, cancellationToken);
+
+        if (customer is null)
+            return UpdateCustomerResult.NotFound;
+
+        var isCorporate = request.CustomerType == CustomerType.Corporate;
+
+        customer.UpdateInformation(
+            customerType: request.CustomerType,
+            fullName: request.FullName,
+            phone: request.Phone,
+            secondaryPhone: request.SecondaryPhone,
+            email: request.Email,
+            address: request.Address,
+            taxOffice: isCorporate ? request.TaxOffice : null,
+            taxNumber: isCorporate ? request.TaxNumber : null,
+            notes: request.Notes);
+
+        return await customerRepository.SaveUpdateAsync(cancellationToken);
     }
 }

@@ -20,7 +20,26 @@ public sealed class CustomerRepository(OtoServisDbContext dbContext) : ICustomer
 
     public Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
-        return dbContext.Customers.AsNoTracking()
+        return dbContext.Customers
             .SingleOrDefaultAsync(customer => customer.Id == id, cancellationToken);
+    }
+
+    public async Task<UpdateCustomerResult> SaveUpdateAsync(
+    CancellationToken cancellationToken)
+    {
+        try
+        {
+            var saved = await dbContext.SaveWithConflictHandlingAsync(
+                true, PhoneConflicts, cancellationToken);
+
+            return saved
+                ? UpdateCustomerResult.Updated
+                : UpdateCustomerResult.PhoneAlreadyInUse;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Kayıt yüklenmişti fakat kaydetme anında aynı serviste artık bulunamadı.
+            return UpdateCustomerResult.NotFound;
+        }
     }
 }
