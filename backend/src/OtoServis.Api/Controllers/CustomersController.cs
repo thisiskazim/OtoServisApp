@@ -1,20 +1,22 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using OtoServis.Application.Customers;
 using OtoServis.Api.Errors;
+using OtoServis.Application.Common.Pagination;
+using OtoServis.Application.Customers;
+using OtoServis.Application.Customers.Liste;
 
 namespace OtoServis.Api.Controllers;
 
-[ApiController]
-[Authorize]
-[Route("api/v1/customers")]
-public sealed class CustomersController(CustomersHandler customersHandler) : ControllerBase
-{
-    [HttpPost(Name = "createCustomer")]
-    [HttpPost("~/musteriler", Name = "customersTenant")]
-    [ProducesResponseType<CustomerResponse>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IResult> Create(
+    [ApiController]
+    [Authorize]
+    [Route("api/v1/customers")]
+    public sealed class CustomersController(CustomersHandler customersHandler) : ControllerBase
+    {
+        [HttpPost(Name = "createCustomer")]
+        [HttpPost("~/musteriler", Name = "customersTenant")]
+        [ProducesResponseType<CustomerResponse>(StatusCodes.Status201Created)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+        public async Task<IResult> Create(
         [FromBody] CustomerRequest request, CancellationToken cancellationToken)
     {
         var errors = CustomersRequestValidator.Validate(request);
@@ -23,7 +25,7 @@ public sealed class CustomersController(CustomersHandler customersHandler) : Con
             return Results.ValidationProblem(errors, title: "Kayıt bilgilerini kontrol edin.");
         }
 
-        var customer = await customersHandler.HandleAsync(request, cancellationToken);
+        var customer = await customersHandler.TryAddAsync(request, cancellationToken);
         if (customer is null)
             return ApiProblems.Conflict("phone", "Bu telefon numarasıyla kayıtlı bir müşteri zaten var.");
 
@@ -68,6 +70,18 @@ public sealed class CustomersController(CustomersHandler customersHandler) : Con
 
             _ => throw new InvalidOperationException($"Bilinmeyen güncelleme sonucu: {result}")
         };
+    }
+
+    [HttpGet("summary", Name = "getCustomerSummary")]
+    public Task<CustomerSummary> GetSummary(CancellationToken cancellationToken) =>
+        customersHandler.GetSummaryAsync(cancellationToken);
+
+    [HttpGet(Name = "listCustomers")]
+    public Task<PagedResponse<CustomerListItem>> List(
+    [FromQuery] ListCustomersQuery query,
+    CancellationToken cancellationToken)
+    {
+        return customersHandler.ListAsync(query, cancellationToken);
     }
 
 

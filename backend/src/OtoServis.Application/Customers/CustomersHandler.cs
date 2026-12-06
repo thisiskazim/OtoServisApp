@@ -1,4 +1,6 @@
 using OtoServis.Application.Auth;
+using OtoServis.Application.Common.Pagination;
+using OtoServis.Application.Customers.Liste;
 using OtoServis.Domain.Entities;
 using OtoServis.Domain.Enums;
 
@@ -6,7 +8,7 @@ namespace OtoServis.Application.Customers;
 
 public sealed class CustomersHandler(ICustomerRepository customerRepository, ICurrentTenant currentTenant)
 {
-    public async Task<CustomerResponse?> HandleAsync(CustomerRequest request, CancellationToken cancellationToken)
+    public async Task<CustomerResponse?> TryAddAsync(CustomerRequest request, CancellationToken cancellationToken)
     {
         var tenantId = currentTenant.TenantId
             ?? throw new InvalidOperationException("Müşteri oluşturmak için servis kimliği gereklidir.");
@@ -50,5 +52,15 @@ public sealed class CustomersHandler(ICustomerRepository customerRepository, ICu
             notes: request.Notes);
 
         return await customerRepository.SaveUpdateAsync(cancellationToken);
+    }
+
+    public Task<CustomerSummary> GetSummaryAsync(CancellationToken cancellationToken) =>
+        customerRepository.GetSummaryAsync(cancellationToken);
+
+    public Task<PagedResponse<CustomerListItem>> ListAsync(
+    ListCustomersQuery query,
+    CancellationToken cancellationToken)
+    {
+        return customerRepository.ListAsync(query, cancellationToken);
     }
 }

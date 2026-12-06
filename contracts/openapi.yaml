@@ -23,6 +23,8 @@ paths:
     $ref: './paths/auth.yaml#/login'
   /customers:
     $ref: './paths/customers.yaml#/collection'
+  /customers/summary:
+    $ref: './paths/customers.yaml#/summary'
   /customers/{id}:
     $ref: './paths/customers.yaml#/by-id'
   /vehicles:

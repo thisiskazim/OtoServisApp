@@ -7,6 +7,8 @@ collection:
     parameters:
       - { $ref: '../shared/pagination.yaml#/Page' }
       - { $ref: '../shared/pagination.yaml#/PageSize' }
+      - { in: query, name: segment, schema: { type: string, enum: [All, Individual, Corporate, WithoutEmail], default: All } }
+      - { in: query, name: order, schema: { type: string, enum: [NameAscending, NewestFirst], default: NameAscending } }
       - { in: query, name: search, schema: { type: string, maxLength: 100 } }
     responses:
       '200':
@@ -35,6 +37,26 @@ collection:
       '400': { $ref: '../shared/errors.yaml#/BadRequest' }
       '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
       '409': { $ref: '../shared/errors.yaml#/Conflict' }
+
+summary:
+  get:
+    tags: [Customers]
+    operationId: getCustomerSummary
+    summary: Mevcut servisin müşteri sayılarını getir
+    responses:
+      '200':
+        description: Arama ve sayfalamadan bağımsız müşteri sayıları
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [total, individual, corporate, withoutEmail]
+              properties:
+                total: { type: integer, minimum: 0 }
+                individual: { type: integer, minimum: 0 }
+                corporate: { type: integer, minimum: 0 }
+                withoutEmail: { type: integer, minimum: 0 }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
 
 by-id:
   get:

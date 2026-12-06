@@ -1,3 +1,4 @@
+import type { PagedResponse } from "@/lib/api/pagination";
 import { apiClient } from "@/lib/api/client";
 
 export type CustomerInput = {
@@ -25,8 +26,9 @@ export type CustomerDetails = {
   notes: string | null;
 };
 
-export async function createCustomer(input: CustomerInput): Promise<void> {
-  await apiClient.post("/customers", input);
+export async function createCustomer(input: CustomerInput): Promise<string> {
+  const { data } = await apiClient.post<{ id: string }>("/customers", input);
+  return data.id;
 }
 
 export async function getCustomer(id: string, signal: AbortSignal) {
@@ -38,4 +40,33 @@ export async function getCustomer(id: string, signal: AbortSignal) {
 
 export async function updateCustomer(id: string, input: CustomerInput): Promise<void> {
   await apiClient.put(`/customers/${id}`, input);
+}
+
+export type CustomerListItem = Pick<CustomerDetails, "id" | "customerType" | "fullName" | "phone" | "email"> & {
+  createdAt: string;
+};
+
+export type CustomerSegment = "All" | "Individual" | "Corporate" | "WithoutEmail";
+export type CustomerListOrder = "NameAscending" | "NewestFirst";
+export type CustomerSummary = { total: number; individual: number; corporate: number; withoutEmail: number };
+
+export async function getCustomerSummary(signal: AbortSignal) {
+  const { data } = await apiClient.get<CustomerSummary>("/customers/summary", { signal });
+  return data;
+}
+
+export type CustomerListQuery = {
+  segment: CustomerSegment;
+  order: CustomerListOrder;
+  search: string;
+  page: number;
+  pageSize: number;
+};
+
+export async function listCustomers(query: CustomerListQuery, signal: AbortSignal) {
+  const { data } = await apiClient.get<PagedResponse<CustomerListItem>>("/customers", {
+    params: { ...query, search: query.search || undefined },
+    signal,
+  });
+  return data;
 }

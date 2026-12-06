@@ -15,6 +15,12 @@
   --ring: #466e60;
   --destructive: #a23e3b;
   --destructive-foreground: var(--primary-foreground);
+  --sky-surface: #e9f1f9;
+  --sky-ink: #365d83;
+  --plum-surface: #f1edf7;
+  --plum-ink: #65517b;
+  --amber-surface: #f9efdf;
+  --amber-ink: #805921;
   --radius: 0.625rem;
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
