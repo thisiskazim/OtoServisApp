@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/forms/text-field";
 import { setApiFormErrors } from "@/components/forms/set-api-form-errors";
 import { registerTenant, type RegisterInput } from "./register-api";
+import { ArrowRight } from "lucide-react";
 
 const fields = [
   { name: "companyName", label: "Servis adı", type: "text", autoComplete: "organization" },
@@ -48,7 +49,7 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-5">
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
         {fields.map(({ name, label, type, autoComplete }) => (
           <TextField
             key={name}
@@ -56,6 +57,7 @@ export function RegisterForm() {
             label={label}
             type={type}
             autoComplete={autoComplete}
+            className="h-11 rounded-lg border-[#C9C2BA] bg-transparent px-4 text-base shadow-none placeholder:text-[#242424]/40 focus-visible:border-[#F2A10C] focus-visible:ring-[#F2A10C]/20"
             required
             error={errors[name]?.message}
             {...register(name)}
@@ -69,8 +71,14 @@ export function RegisterForm() {
         </p>
       )}
 
-      <Button type="submit" disabled={isSubmitting || isRedirecting} aria-busy={isSubmitting || isRedirecting}>
-        {isSubmitting || isRedirecting ? "Hesap oluşturuluyor…" : "Servis hesabı oluştur"}
+      <Button
+        type="submit"
+        disabled={isSubmitting || isRedirecting}
+        aria-busy={isSubmitting || isRedirecting}
+        className="h-12 justify-between rounded-lg bg-[#2A2A29] px-5 text-base font-semibold text-white shadow-none hover:bg-[#242424] focus-visible:border-[#F2A10C] focus-visible:ring-[#F2A10C]/30"
+      >
+        <span>{isSubmitting || isRedirecting ? "Hesap oluşturuluyor…" : "Servis hesabı oluştur"}</span>
+        <ArrowRight aria-hidden="true" className="size-5" />
       </Button>
     </form>
   );
