@@ -48,7 +48,7 @@ export const menuGroups: MenuGroup[] = [
     title: "Kayıtlar",
     items: [
       { title: "Müşteriler", icon: Users, href: "/musteriler" },
-      { title: "Araçlar", icon: Car, href: "/aracclar" },
+      { title: "Araçlar", icon: Car, href: "/araclar" },
     ],
   },
   {

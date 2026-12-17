@@ -35,6 +35,7 @@ collection:
             schema: { $ref: '../schemas/vehicle.yaml#/Vehicle' }
       '400': { $ref: '../shared/errors.yaml#/BadRequest' }
       '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '404': { $ref: '../shared/errors.yaml#/NotFound' }
       '409': { $ref: '../shared/errors.yaml#/Conflict' }
 
 by-id:

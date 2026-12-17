@@ -84,6 +84,26 @@ namespace OtoServis.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OtoServis.Domain.Entities.QrTag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("QrTags");
+                });
+
             modelBuilder.Entity("OtoServis.Domain.Entities.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -197,6 +217,99 @@ namespace OtoServis.Infrastructure.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("OtoServis.Domain.Entities.Vehicle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CurrentKm")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EngineNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FuelType")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("ModelYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PlateNumber")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TransmissionType")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Vin")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(17)
+                        .HasColumnType("character varying(17)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CustomerId");
+
+                    b.HasIndex("TenantId", "PlateNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Vehicles_Tenant_Plate");
+
+                    b.HasIndex("TenantId", "Vin")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Vehicles_Tenant_Vin");
+
+                    b.ToTable("Vehicles");
+                });
+
+            modelBuilder.Entity("OtoServis.Domain.Entities.VehicleQrTag", b =>
+                {
+                    b.Property<Guid>("QrTagId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("QrTagId", "TenantId");
+
+                    b.HasIndex("TenantId", "VehicleId");
+
+                    b.ToTable("VehicleQrTags");
+                });
+
             modelBuilder.Entity("OtoServis.Domain.Entities.Customer", b =>
                 {
                     b.HasOne("OtoServis.Domain.Entities.Tenant", null)
@@ -211,6 +324,33 @@ namespace OtoServis.Infrastructure.Migrations
                     b.HasOne("OtoServis.Domain.Entities.Tenant", null)
                         .WithOne()
                         .HasForeignKey("OtoServis.Domain.Entities.User", "TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OtoServis.Domain.Entities.Vehicle", b =>
+                {
+                    b.HasOne("OtoServis.Domain.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Vehicles_TenantCustomer");
+                });
+
+            modelBuilder.Entity("OtoServis.Domain.Entities.VehicleQrTag", b =>
+                {
+                    b.HasOne("OtoServis.Domain.Entities.QrTag", null)
+                        .WithMany()
+                        .HasForeignKey("QrTagId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("OtoServis.Domain.Entities.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VehicleId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

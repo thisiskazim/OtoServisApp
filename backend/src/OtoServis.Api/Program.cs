@@ -14,6 +14,8 @@ using OtoServis.Application.Auth.Login;
 using OtoServis.Infrastructure.Auth.Login;
 using OtoServis.Application.Customers;
 using OtoServis.Infrastructure.Customers;
+using OtoServis.Application.Vehicles;
+using OtoServis.Infrastructure.Vehicles;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,6 +34,8 @@ builder.Services.AddScoped<LoginHandler>();
 
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
 builder.Services.AddScoped<CustomersHandler>();
+builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
+builder.Services.AddScoped<VehicleHandler>();
 
 var encodedKey = builder.Configuration["Jwt:SigningKey"]
     ?? throw new InvalidOperationException("Jwt:SigningKey tanımlanmalı.");

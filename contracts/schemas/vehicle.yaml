@@ -4,10 +4,15 @@ VehicleInput:
   required: [customerId, plateNumber, brand, model]
   properties:
     customerId: { type: string, format: uuid }
-    plateNumber: { type: string, minLength: 1, maxLength: 20 }
+    plateNumber: { type: string, minLength: 1, description: Boşluklar çıkarıldıktan sonra en fazla 13 karakter }
     vin: { type: string, minLength: 17, maxLength: 17, nullable: true }
     brand: { type: string, minLength: 1, maxLength: 100 }
     model: { type: string, minLength: 1, maxLength: 100 }
+    engineNumber: { type: string, nullable: true }
+    modelYear: { type: integer, minimum: 1000, maximum: 9999, nullable: true }
+    fuelType: { type: string, nullable: true }
+    transmissionType: { type: string, nullable: true }
+    notes: { type: string, nullable: true }
     currentKm: { type: integer, minimum: 0, nullable: true }
 
 Vehicle:

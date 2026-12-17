@@ -46,7 +46,6 @@ public sealed class CustomerRepository(OtoServisDbContext dbContext) : ICustomer
         }
     }
 
-
     public async Task<CustomerSummary> GetSummaryAsync(CancellationToken cancellationToken)
     {
         var summary = await dbContext.Customers
