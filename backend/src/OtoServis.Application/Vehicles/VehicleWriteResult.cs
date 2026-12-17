@@ -11,7 +11,9 @@ public enum VehicleWriteStatus
     CustomerNotFound,
     PlateAlreadyInUse,
     VinAlreadyInUse,
-    ConcurrentChange
+    ConcurrentChange,
+    QrUnavailable,
+    QrConflict,
 }
 
 public sealed record VehicleWriteResult(

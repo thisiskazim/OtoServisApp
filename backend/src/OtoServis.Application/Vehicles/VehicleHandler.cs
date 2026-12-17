@@ -36,7 +36,9 @@ public sealed class VehicleHandler(
          notes: request.Notes,
             vin: request.Vin);
 
-        var status = await vehicleRepository.AddAsync(vehicle, cancellationToken);
+  
+        var status = await vehicleRepository.AddAsync(
+            vehicle, request.QrTagId, cancellationToken);
         return ToResult(status, vehicle);
     }
 
@@ -94,7 +96,9 @@ public sealed class VehicleHandler(
             notes: request.Notes,
             vin: request.Vin);
 
-        var status = await vehicleRepository.SaveUpdateAsync(vehicle, cancellationToken);
+    
+        var status = await vehicleRepository.SaveUpdateAsync(
+            vehicle, request.QrTagId, cancellationToken);
         return ToResult(status, vehicle);
     }
 

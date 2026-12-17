@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { getCustomer } from "@/features/customers/customer-api";
-import { getVehicle, type Vehicle } from "./vehicle-api";
+import { getVehicle, type Vehicle } from "../api/vehicle-api";
 import type { CustomerOption } from "./customer-picker";
 import { VehicleForm } from "./vehicle-form";
 

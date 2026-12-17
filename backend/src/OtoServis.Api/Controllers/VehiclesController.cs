@@ -85,6 +85,18 @@ public sealed class VehiclesController(VehicleHandler handler) : ControllerBase
         VehicleWriteStatus.PlateAlreadyInUse => ApiProblems.Conflict("plateNumber", "Bu plaka servisinizde zaten kayıtlı."),
         VehicleWriteStatus.VinAlreadyInUse => ApiProblems.Conflict("vin", "Bu şasi numarası servisinizde zaten kayıtlı."),
         VehicleWriteStatus.ConcurrentChange => Results.Problem(statusCode: 409, title: "Araç değiştirildi. Güncel kaydı açıp tekrar deneyin."),
+        VehicleWriteStatus.QrUnavailable =>
+            Results.ValidationProblem(
+                new Dictionary<string, string[]>
+                {
+                    ["qrTagId"] = ["QR etiketi bulunamadı veya pasif."]
+                },
+                statusCode: StatusCodes.Status404NotFound),
+
+        VehicleWriteStatus.QrConflict =>
+                ApiProblems.Conflict(
+                    "qrTagId",
+                    "QR etiketi bu araçla uyuşmuyor. Anahtarı yeniden sorgulayın."),
         _ => throw new InvalidOperationException($"Beklenmeyen araç kayıt sonucu: {status}")
     };
 }

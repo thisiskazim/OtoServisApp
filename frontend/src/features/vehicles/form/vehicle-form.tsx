@@ -11,9 +11,22 @@ import { TextareaField } from "@/components/forms/textarea-field";
 import { setApiFormErrors } from "@/components/forms/set-api-form-errors";
 import { readApiProblem } from "@/lib/api/problem";
 import { CustomerPicker, type CustomerOption } from "./customer-picker";
-import { listVehicles, saveVehicle, vinPattern, type Vehicle, type VehicleInput } from "./vehicle-api";
+import { QrTagLookup, type QrTagLookupState } from "./qr-tag-lookup";
+import {
+  listVehicles,
+  type QrLookup,
+  saveVehicle,
+  vinPattern,
+  type Vehicle,
+  type VehicleInput,
+} from "../api/vehicle-api";
 
-const fields = ["customerId", "plateNumber", "brand", "model", "vin", "engineNumber", "modelYear", "fuelType", "transmissionType", "currentKm", "notes"] as const;
+const vehicleFields = [
+  "customerId", "plateNumber", "brand", "model", "vin", "engineNumber",
+  "modelYear", "fuelType", "transmissionType", "currentKm", "notes", "qrTagId",
+] as const;
+
+const additionalFields = ["notes", "engineNumber", "transmissionType", "fuelType"] as const;
 const optionalText = (value: string | null) => value?.trim() || null;
 const optionalNumber = (value: string | number | null | undefined) => value == null || value === "" ? null : Number(value);
 
@@ -31,31 +44,76 @@ export function VehicleForm({ vehicle, initialCustomer }: { vehicle?: Vehicle; i
       currentKm: vehicle?.currentKm ?? null, notes: vehicle?.notes ?? "",
     },
   });
+  const [qr, setQr] = useState<QrTagLookupState>({
+    input: "",
+    result: { kind: "idle" },
+  });
+
+  const qrTagId = qr.result.kind === "selected" ? qr.result.tagId : undefined;
+  const mustCheckQr = Boolean(qr.input.trim()) && !qrTagId;
+
+  function fillDetailsFromQr(details: QrLookup) {
+    if (!vehicle) {
+      if (details.brand) setValue("brand", details.brand, { shouldDirty: true });
+      if (details.model) setValue("model", details.model, { shouldDirty: true });
+      if (details.modelYear != null) {
+        setValue("modelYear", details.modelYear, { shouldDirty: true });
+      }
+    }
+
+    if (details.vin) setValue("vin", details.vin, { shouldDirty: true });
+  }
 
   async function submit(values: VehicleInput) {
+    if (mustCheckQr) return;
     clearErrors();
     setDuplicateId("");
-    const payload = {
-      ...values, plateNumber: values.plateNumber.replace(/\s+/g, "").toUpperCase(),
-      brand: values.brand.trim(), model: values.model.trim(), vin: optionalText(values.vin)?.toUpperCase() ?? null,
-      engineNumber: optionalText(values.engineNumber), fuelType: optionalText(values.fuelType),
-      transmissionType: optionalText(values.transmissionType), notes: optionalText(values.notes),
+    const payload: VehicleInput = {
+      ...values,
+      qrTagId,
+      plateNumber: values.plateNumber.replace(/\s+/g, "").toUpperCase(),
+      brand: values.brand.trim(),
+      model: values.model.trim(),
+      vin: optionalText(values.vin)?.toUpperCase() ?? null,
+      engineNumber: optionalText(values.engineNumber),
+      fuelType: optionalText(values.fuelType),
+      transmissionType: optionalText(values.transmissionType),
+      notes: optionalText(values.notes),
     };
     try {
       await saveVehicle(payload, vehicle?.id);
       router.replace(vehicle ? "/araclar?durum=guncellendi" : "/araclar?durum=eklendi");
-    } catch (e) {
-      const problem = readApiProblem(e);
-      if (problem.errors && ["notes", "engineNumber", "transmissionType", "fuelType"].some(key => problem.errors?.[key]) && details.current) details.current.open = true;
-      setApiFormErrors(e, fields, setError, "Araç kaydedilemedi.");
-      if (!vehicle && payload.vin && problem.errors?.vin && vinPattern.test(payload.vin)) {
-        try { const match = await listVehicles(1, 1, payload.vin); setDuplicateId(match.items[0]?.id ?? ""); } catch { /* Alan hatası formda kalır. */ }
+    } catch (error) {
+      const fieldErrors = readApiProblem(error).errors;
+      if (details.current && additionalFields.some(field => fieldErrors?.[field])) {
+        details.current.open = true;
+      }
+
+      setApiFormErrors(error, vehicleFields, setError, "Araç kaydedilemedi.");
+
+      if (!vehicle && payload.vin && fieldErrors?.vin && vinPattern.test(payload.vin)) {
+        try {
+          const match = await listVehicles(1, 1, payload.vin);
+          setDuplicateId(match.items[0]?.id ?? "");
+        } catch {
+          // Arama başarısız olsa da şasi alanındaki kayıt hatası görünür.
+        }
       }
     }
   }
 
   return <form noValidate onSubmit={handleSubmit(submit)} onChange={() => setDuplicateId("")} className="grid gap-6">
     <fieldset disabled={isSubmitting} className="grid min-w-0 gap-5">
+      <QrTagLookup
+        state={qr}
+        vehicle={vehicle}
+        saveError={errors.qrTagId?.message}
+        onChange={next => {
+          setQr(next);
+          clearErrors("qrTagId");
+        }}
+        onDetails={fillDetailsFromQr}
+      />
       <input type="hidden" {...register("customerId", { required: "Bir müşteri seçin." })} />
       <CustomerPicker selected={customer} error={errors.customerId?.message} onSelect={c => {
         setCustomer(c); setValue("customerId", c.id, { shouldValidate: true, shouldDirty: true });
@@ -76,7 +134,7 @@ export function VehicleForm({ vehicle, initialCustomer }: { vehicle?: Vehicle; i
         <TextField id="modelYear" label="Model yılı" type="number" inputMode="numeric" error={errors.modelYear?.message}
           {...register("modelYear", { setValueAs: optionalNumber, validate: n => n == null || (Number.isInteger(n) && n >= 1000 && n <= 9999) || "Dört haneli model yılı girin." })} />
         <TextField id="currentKm" label="Kilometre" type="number" min={0} inputMode="numeric" error={errors.currentKm?.message}
-          {...register("currentKm", { setValueAs: optionalNumber, validate: n => n == null || (Number.isInteger(n) && n >= 0 && n <= 2147483647) || "Geçerli bir kilometre girin." })} />
+          {...register("currentKm", { setValueAs: optionalNumber, validate: n => n == null || (Number.isInteger(n) && n >= 0 && n <= 2000000) || "Geçerli bir kilometre girin." })} />
       </div>
       <details ref={details} className="group rounded-lg border">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium">Diğer araç bilgileri<ChevronDown className="size-4 transition-transform group-open:rotate-180" /></summary>
@@ -92,7 +150,17 @@ export function VehicleForm({ vehicle, initialCustomer }: { vehicle?: Vehicle; i
     {duplicateId && <Link className="text-sm font-medium text-primary underline" href={`/araclar/${duplicateId}/duzenle`}>Bu şasiye kayıtlı aracı aç</Link>}
     <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
       <Button asChild variant="outline" className="h-11"><Link href="/araclar">Vazgeç</Link></Button>
-      <Button className="h-11" type="submit" disabled={isSubmitting}>{isSubmitting ? "Kaydediliyor…" : vehicle ? "Değişiklikleri kaydet" : "Aracı kaydet"}</Button>
+      <Button
+        className="h-11"
+        type="submit"
+        disabled={isSubmitting || mustCheckQr}
+      >
+        {isSubmitting
+          ? "Kaydediliyor…"
+          : vehicle
+            ? "Değişiklikleri kaydet"
+            : "Aracı kaydet"}
+      </Button>
     </div>
   </form>;
 }

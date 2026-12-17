@@ -1,4 +1,4 @@
-import { VehicleList } from "@/features/vehicles/vehicle-list";
+import { VehicleList } from "@/features/vehicles/list/vehicle-list";
 
 export default async function VehiclesPage({ searchParams }: { searchParams: Promise<{ durum?: string }> }) {
   const { durum } = await searchParams;

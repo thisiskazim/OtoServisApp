@@ -17,10 +17,12 @@ public interface IVehicleRepository
 
     Task<VehicleWriteStatus> AddAsync(
         Vehicle vehicle,
+        Guid? qrTagId,
         CancellationToken cancellationToken);
 
     Task<VehicleWriteStatus> SaveUpdateAsync(
         Vehicle vehicle,
+        Guid? qrTagId,
         CancellationToken cancellationToken);
 
     Task<PagedResponse<Vehicle>> ListAsync(

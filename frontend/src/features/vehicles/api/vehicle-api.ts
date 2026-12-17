@@ -13,8 +13,19 @@ export type VehicleInput = {
   transmissionType: string | null;
   currentKm: number | null;
   notes: string | null;
+  qrTagId?: string;
 };
 
+
+export type QrLookup = {
+  qrTagId: string;
+  localVehicleId: string | null;
+  brand: string | null;
+  model: string | null;
+  modelYear: number | null;
+  vin: string | null;
+  conflictingVins: boolean;
+};
 export type Vehicle = VehicleInput & { id: string };
 export const vinPattern = /^[A-HJ-NPR-Z0-9]{17}$/i;
 
@@ -35,4 +46,12 @@ export async function saveVehicle(input: VehicleInput, id?: string) {
     ? await apiClient.put<Vehicle>(`/vehicles/${id}`, input)
     : await apiClient.post<Vehicle>("/vehicles", input);
   return response.data;
+}
+
+export async function lookupVehicleQr(qrTagId: string) {
+  const { data } = await apiClient.get<QrLookup>(
+    `/vehicles/qr/${encodeURIComponent(qrTagId)}`
+  );
+
+  return data;
 }

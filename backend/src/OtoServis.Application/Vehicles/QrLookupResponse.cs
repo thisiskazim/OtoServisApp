@@ -10,5 +10,6 @@ namespace OtoServis.Application.Vehicles
       string? Brand,
       string? Model,
       int? ModelYear,
-      string? Vin);
+      string? Vin,
+      bool ConflictingVins = false); //bunu sorgulayalım 
 }

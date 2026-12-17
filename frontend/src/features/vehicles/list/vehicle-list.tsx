@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableCell, TableHead } from "@/components/ui/table";
 import { readApiProblem } from "@/lib/api/problem";
 import type { PagedResponse } from "@/lib/api/pagination";
-import { listVehicles, vinPattern, type Vehicle } from "./vehicle-api";
+import { listVehicles, vinPattern, type Vehicle } from "../api/vehicle-api";
 
 type Query = { page: number; size: number; vin: string };
 const numberFormat = new Intl.NumberFormat("tr-TR");

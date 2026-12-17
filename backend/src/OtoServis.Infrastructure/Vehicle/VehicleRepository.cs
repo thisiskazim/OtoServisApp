@@ -16,7 +16,8 @@ public sealed class VehicleRepository(OtoServisDbContext db) : IVehicleRepositor
     private static readonly Dictionary<string, VehicleWriteStatus> Conflicts = new()
     {
         [PlateIndex] = VehicleWriteStatus.PlateAlreadyInUse,
-        [VinIndex] = VehicleWriteStatus.VinAlreadyInUse
+        [VinIndex] = VehicleWriteStatus.VinAlreadyInUse,
+        ["PK_VehicleQrTags"] = VehicleWriteStatus.QrConflict
     };
 
     private IQueryable<Vehicle> LocalVehicles(Guid tenantId) =>
@@ -44,28 +45,88 @@ public sealed class VehicleRepository(OtoServisDbContext db) : IVehicleRepositor
         return new(items, page, pageSize, total);
     }
 
-    public Task<VehicleWriteStatus> AddAsync(Vehicle vehicle, CancellationToken ct)
+    public Task<VehicleWriteStatus> AddAsync(
+      Vehicle vehicle,
+      Guid? qrTagId,
+      CancellationToken ct)
     {
         db.Vehicles.Add(vehicle);
-        return SaveAsync(vehicle, ct);
+        return SaveAsync(vehicle, qrTagId, ct);
     }
 
-    public Task<VehicleWriteStatus> SaveUpdateAsync(Vehicle vehicle, CancellationToken ct) =>
-        SaveAsync(vehicle, ct);
+    public Task<VehicleWriteStatus> SaveUpdateAsync(
+        Vehicle vehicle,
+        Guid? qrTagId,
+        CancellationToken ct)
+    {
+        return SaveAsync(vehicle, qrTagId, ct);
+    }
 
-    private async Task<VehicleWriteStatus> SaveAsync(Vehicle vehicle, CancellationToken ct)
+    private async Task<VehicleWriteStatus> SaveAsync(
+        Vehicle vehicle,
+        Guid? qrTagId,
+        CancellationToken ct)
     {
         try
         {
-            return await db.SaveWithConflictHandlingAsync(VehicleWriteStatus.Saved, Conflicts, ct);
+            if (qrTagId is null)
+                return await db.SaveWithConflictHandlingAsync(
+                    VehicleWriteStatus.Saved, Conflicts, ct);
+
+            var tag = await db.QrTags.SingleOrDefaultAsync(
+                tag => tag.Id == qrTagId.Value && tag.IsActive,
+                ct);
+
+            if (tag is null)
+                return VehicleWriteStatus.QrUnavailable;
+
+            var linkedVehicleId = await db.VehicleQrTags
+                .Where(link =>
+                    link.QrTagId == tag.Id &&
+                    link.TenantId == vehicle.TenantId)
+                .Select(link => (Guid?)link.VehicleId)
+                .SingleOrDefaultAsync(ct);
+
+            if (linkedVehicleId.HasValue && linkedVehicleId != vehicle.Id)
+                return VehicleWriteStatus.QrConflict;
+
+            if (linkedVehicleId is null)
+            {
+                var lookup = await LookupQrAsync(vehicle.TenantId, tag.Id, ct);
+
+                if (lookup is null)
+                    return VehicleWriteStatus.QrUnavailable;
+
+                if (lookup.ConflictingVins ||
+                    (lookup.LocalVehicleId.HasValue && lookup.LocalVehicleId != vehicle.Id) ||
+                    (lookup.Vin is not null && lookup.Vin != vehicle.Vin))
+                {
+                    return VehicleWriteStatus.QrConflict;
+                }
+
+                db.VehicleQrTags.Add(tag.BindTo(vehicle));
+            }
+
+            var status = await db.SaveWithConflictHandlingAsync(
+                VehicleWriteStatus.Saved, Conflicts, ct);
+
+            return await db.SaveWithConflictHandlingAsync(
+            VehicleWriteStatus.Saved, Conflicts, ct);
+
+          
         }
         catch (DbUpdateConcurrencyException)
         {
             return await db.Vehicles.AnyAsync(v => v.Id == vehicle.Id, ct)
-                ? VehicleWriteStatus.ConcurrentChange : VehicleWriteStatus.VehicleNotFound;
+                ? VehicleWriteStatus.ConcurrentChange
+                : VehicleWriteStatus.VehicleNotFound;
         }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException
-            { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: CustomerForeignKey })
+        catch (DbUpdateException e) when (
+            e.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation,
+                ConstraintName: CustomerForeignKey
+            })
         {
             return VehicleWriteStatus.CustomerNotFound;
         }
@@ -132,7 +193,7 @@ public sealed class VehicleRepository(OtoServisDbContext db) : IVehicleRepositor
 
         // Çelişkili şasilerden birini ustanın yerine seçme.
         if (vins.Length > 1)
-            return emptyForm;
+            return emptyForm with { ConflictingVins = true };
 
         var vin = vins.SingleOrDefault();
 
