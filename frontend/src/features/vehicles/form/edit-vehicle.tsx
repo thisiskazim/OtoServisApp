@@ -8,7 +8,7 @@ import { getVehicle, type Vehicle } from "../api/vehicle-api";
 import type { CustomerOption } from "./customer-picker";
 import { VehicleForm } from "./vehicle-form";
 
-export function EditVehicle({ id }: { id: string }) {
+export function EditVehicle({ id, initialQrKey }: { id: string; initialQrKey?: string }) {
   const [data, setData] = useState<{ vehicle: Vehicle; customer: CustomerOption } | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -30,5 +30,5 @@ export function EditVehicle({ id }: { id: string }) {
 
   if (error) return <div role="alert" className="grid justify-items-start gap-3"><p>{error}</p><Button variant="outline" onClick={() => { setError(""); setAttempt(a => a + 1); }}>Tekrar dene</Button></div>;
   if (!data) return <p role="status" className="text-sm text-muted-foreground">Araç bilgileri yükleniyor…</p>;
-  return <VehicleForm vehicle={data.vehicle} initialCustomer={data.customer} />;
+  return <VehicleForm vehicle={data.vehicle} initialCustomer={data.customer} initialQrKey={initialQrKey} />;
 }

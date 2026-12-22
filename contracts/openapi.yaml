@@ -29,6 +29,8 @@ paths:
     $ref: './paths/customers.yaml#/by-id'
   /vehicles:
     $ref: './paths/vehicles.yaml#/collection'
+  /vehicles/qr/{qrTagId}:
+    $ref: './paths/vehicles.yaml#/qr-lookup'
   /vehicles/{id}:
     $ref: './paths/vehicles.yaml#/by-id'
   /public/vehicles/{vin}/history:

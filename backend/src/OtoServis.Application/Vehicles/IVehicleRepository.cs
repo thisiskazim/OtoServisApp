@@ -17,17 +17,25 @@ public interface IVehicleRepository
 
     Task<VehicleWriteStatus> AddAsync(
         Vehicle vehicle,
-        Guid? qrTagId,
+        VehicleQrTag? qrLink,
         CancellationToken cancellationToken);
 
     Task<VehicleWriteStatus> SaveUpdateAsync(
         Vehicle vehicle,
-        Guid? qrTagId,
+        VehicleQrTag? qrLink,
         CancellationToken cancellationToken);
 
     Task<PagedResponse<Vehicle>> ListAsync(
         Guid tenantId, string? normalizedVin, int page, int pageSize,
         CancellationToken cancellationToken);
+
+    Task<QrTag?> GetActiveQrTagAsync(Guid qrTagId, CancellationToken cancellationToken);
+
+    Task<Guid?> GetLinkedVehicleIdAsync(
+        Guid tenantId, Guid qrTagId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<string>> GetLinkedVinsAsync(
+        Guid qrTagId, CancellationToken cancellationToken);
 
     Task<QrLookupResponse?> LookupQrAsync(
     Guid tenantId,

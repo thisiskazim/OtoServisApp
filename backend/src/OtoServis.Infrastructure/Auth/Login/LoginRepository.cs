@@ -20,7 +20,7 @@ namespace OtoServis.Infrastructure.Auth.Login
       CancellationToken cancellationToken)
         {
             var query =
-                from user in _dbContext.Users
+                from user in _dbContext.Users.IgnoreQueryFilters([OtoServisDbContext.TenantFilterName])
                 join tenant in _dbContext.Tenants on user.TenantId equals tenant.Id
                 where user.NormalizedEmail == normalizedEmail
                 select new LoginAccount(

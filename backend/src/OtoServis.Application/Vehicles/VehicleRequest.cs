@@ -8,6 +8,7 @@ namespace OtoServis.Application.Vehicles
     {
         public required Guid CustomerId { get; init; }
         public Guid? QrTagId { get; init; }
+        public Guid? Version { get; init; }
         public required string PlateNumber { get; init; }
         public required string Brand { get; init; }
         public required string Model { get; init; }

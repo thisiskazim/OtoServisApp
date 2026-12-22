@@ -10,9 +10,12 @@ namespace OtoServis.Application.Vehicles
 
     public static class VehicleRequestValidator
     {
-        public static Dictionary<string, string[]> Validate(VehicleRequest request)
+        public static Dictionary<string, string[]> Validate(VehicleRequest request, bool requireVersion = false)
         {
             var errors = new Dictionary<string, string[]>();
+
+            if (requireVersion && (request.Version is null || request.Version == Guid.Empty))
+                errors["version"] = ["Güncel araç kaydını açıp tekrar deneyin."];
 
             if (request.CustomerId == Guid.Empty)
                 errors["customerId"] = ["Bir müşteri seçmelisiniz."];

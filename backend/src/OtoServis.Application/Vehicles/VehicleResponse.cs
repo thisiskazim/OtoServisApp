@@ -7,6 +7,7 @@ namespace OtoServis.Application.Vehicles
 {
     public sealed record VehicleResponse(
     Guid Id,
+    Guid Version,
     Guid CustomerId,
     string PlateNumber,
     string Brand,
@@ -21,6 +22,7 @@ namespace OtoServis.Application.Vehicles
     {
         internal static VehicleResponse From(Vehicle vehicle) => new(
             vehicle.Id,
+            vehicle.Version,
             vehicle.CustomerId,
             vehicle.PlateNumber,
             vehicle.Brand,

@@ -11,5 +11,6 @@ namespace OtoServis.Application.Vehicles
       string? Model,
       int? ModelYear,
       string? Vin,
-      bool ConflictingVins = false); //bunu sorgulayalım 
+      bool ConflictingVins = false,
+      bool IsLinkedToLocalVehicle = false);
 }

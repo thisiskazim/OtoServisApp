@@ -14,6 +14,7 @@ export type VehicleInput = {
   currentKm: number | null;
   notes: string | null;
   qrTagId?: string;
+  version?: string;
 };
 
 
@@ -25,8 +26,9 @@ export type QrLookup = {
   modelYear: number | null;
   vin: string | null;
   conflictingVins: boolean;
+  isLinkedToLocalVehicle: boolean;
 };
-export type Vehicle = VehicleInput & { id: string };
+export type Vehicle = VehicleInput & { id: string; version: string };
 export const vinPattern = /^[A-HJ-NPR-Z0-9]{17}$/i;
 
 export async function listVehicles(page: number, pageSize: number, vin: string, signal?: AbortSignal) {

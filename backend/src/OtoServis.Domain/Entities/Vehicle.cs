@@ -11,6 +11,7 @@ namespace OtoServis.Domain.Entities
         public const int BrandMaxLength = 100;
         public const int ModelMaxLength = 100;
 
+        public Guid Version { get; private set; } = Guid.NewGuid();
         public Guid CustomerId { get; private set; }
         public string PlateNumber { get; private set; } = string.Empty;
         public string Brand { get; private set; } = string.Empty;
@@ -66,6 +67,7 @@ namespace OtoServis.Domain.Entities
                 customerId, plateNumber, brand, model,
                 engineNumber, modelYear, fuelType, transmissionType, currentKm, notes, vin);
 
+            Version = Guid.NewGuid();
             MarkUpdated();
         }
 

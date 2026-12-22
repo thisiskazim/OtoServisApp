@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using OtoServis.Api.Errors;
 using OtoServis.Application.Common.Pagination;
 using OtoServis.Application.Vehicles;
-using OtoServis.Domain.Entities;
 
 namespace OtoServis.Api.Controllers;
 
@@ -20,17 +19,15 @@ public sealed class VehiclesController(VehicleHandler handler) : ControllerBase
         [FromQuery, Range(1, 100)] int pageSize = 20,
         [FromQuery] string? vin = null)
     {
-        if (vin != null)
+        try
         {
-            try { vin = Vehicle.NormalizeVin(vin); }
-            catch (ArgumentException)
-            {
-                ModelState.AddModelError("vin", "Geçerli bir 17 karakterli şasi numarası girin.");
-                return ValidationProblem(ModelState);
-            }
+            return Ok(await handler.ListAsync(vin, page, pageSize, cancellationToken));
         }
-
-        return Ok(await handler.ListAsync(vin, page, pageSize, cancellationToken));
+        catch (ArgumentException error) when (error.ParamName == nameof(vin))
+        {
+            ModelState.AddModelError(nameof(vin), "Geçerli bir 17 karakterli şasi numarası girin.");
+            return ValidationProblem(ModelState);
+        }
     }
 
     [HttpGet("{id:guid}", Name = "getVehicle")]
@@ -56,7 +53,7 @@ public sealed class VehiclesController(VehicleHandler handler) : ControllerBase
     [HttpPut("{id:guid}", Name = "updateVehicle")]
     public async Task<IResult> Update(Guid id, VehicleRequest request, CancellationToken cancellationToken)
     {
-        var errors = VehicleRequestValidator.Validate(request);
+        var errors = VehicleRequestValidator.Validate(request, requireVersion: true);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
 

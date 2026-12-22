@@ -4,14 +4,14 @@ import axios from "axios";
 import Link from "next/link";
 import { TextField } from "@/components/forms/text-field";
 import { Button } from "@/components/ui/button";
-import { lookupVehicleQr, type QrLookup, type Vehicle } from "../api/vehicle-api";
+import { lookupVehicleQr, type QrLookup } from "../api/vehicle-api";
 
 type QrLookupResult =
   | { kind: "idle" }
   | { kind: "checking" }
   | { kind: "error"; message: string }
   | { kind: "existing"; vehicleId: string }
-  | { kind: "selected"; tagId: string };
+  | { kind: "selected"; tagId: string; alreadyLinked: boolean };
 
 export type QrTagLookupState = {
   input: string;
@@ -20,7 +20,8 @@ export type QrTagLookupState = {
 
 type QrTagLookupProps = {
   state: QrTagLookupState;
-  vehicle?: Pick<Vehicle, "id" | "vin">;
+  vehicleId?: string;
+  getCurrentVin: () => string | null;
   saveError?: string;
   onChange: (state: QrTagLookupState) => void;
   onDetails: (details: QrLookup) => void;
@@ -29,9 +30,15 @@ type QrTagLookupProps = {
 const qrKeyPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function editVehicleWithQrHref(vehicleId: string, qrKey?: string) {
+  const path = `/araclar/${vehicleId}/duzenle`;
+  return qrKey ? `${path}?qr=${encodeURIComponent(qrKey)}` : path;
+}
+
 export function QrTagLookup({
   state,
-  vehicle,
+  vehicleId,
+  getCurrentVin,
   saveError,
   onChange,
   onDetails,
@@ -77,18 +84,20 @@ export function QrTagLookup({
       return;
     }
 
-    if (qr.localVehicleId && qr.localVehicleId !== vehicle?.id) {
+    if (qr.localVehicleId && qr.localVehicleId !== vehicleId) {
       showResult({ kind: "existing", vehicleId: qr.localVehicleId });
       return;
     }
 
-    if (vehicle?.vin && qr.vin && vehicle.vin !== qr.vin) {
+    const alreadyLinked = Boolean(qr.isLinkedToLocalVehicle && qr.localVehicleId === vehicleId);
+    const enteredVin = getCurrentVin()?.trim().toUpperCase();
+    if (!alreadyLinked && enteredVin && qr.vin && enteredVin !== qr.vin) {
       showResult({ kind: "error", message: "Etiketteki şasi bu aracın şasisiyle uyuşmuyor." });
       return;
     }
 
-    onDetails(qr);
-    showResult({ kind: "selected", tagId: qr.qrTagId });
+    if (!alreadyLinked) onDetails(qr);
+    showResult({ kind: "selected", tagId: qr.qrTagId, alreadyLinked });
   }
 
   return (
@@ -128,7 +137,7 @@ export function QrTagLookup({
 
       {result.kind === "selected" && !saveError && (
         <p role="status" className="text-sm">
-          Etiket seçildi. Kaydettiğinizde araca bağlanacak.
+          {result.alreadyLinked ? "Etiket bu araca bağlı." : "Etiket seçildi. Kaydettiğinizde araca bağlanacak."}
         </p>
       )}
 
@@ -136,7 +145,7 @@ export function QrTagLookup({
         <p role="status" className="text-sm">
           Bu araç servisinizde zaten kayıtlı.{" "}
           <Link
-            href={`/araclar/${result.vehicleId}/duzenle`}
+            href={editVehicleWithQrHref(result.vehicleId, key)}
             className="font-medium text-primary underline"
           >
             Mevcut aracı aç

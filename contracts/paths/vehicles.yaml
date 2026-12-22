@@ -38,6 +38,22 @@ collection:
       '404': { $ref: '../shared/errors.yaml#/NotFound' }
       '409': { $ref: '../shared/errors.yaml#/Conflict' }
 
+qr-lookup:
+  get:
+    tags: [Vehicles]
+    operationId: lookupVehicleQr
+    summary: QR etiketini sorgula
+    parameters:
+      - { in: path, name: qrTagId, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: Paylaşılabilir araç bilgileri ve varsa yerel araç kimliği
+        content:
+          application/json:
+            schema: { $ref: '../schemas/vehicle.yaml#/QrLookup' }
+      '401': { $ref: '../shared/errors.yaml#/Unauthorized' }
+      '404': { $ref: '../shared/errors.yaml#/NotFound' }
+
 by-id:
   get:
     tags: [Vehicles]
@@ -64,7 +80,7 @@ by-id:
       required: true
       content:
         application/json:
-          schema: { $ref: '../schemas/vehicle.yaml#/VehicleInput' }
+          schema: { $ref: '../schemas/vehicle.yaml#/VehicleUpdateInput' }
     responses:
       '200':
         description: Güncellenen araç

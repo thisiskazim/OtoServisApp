@@ -47,73 +47,33 @@ public sealed class VehicleRepository(OtoServisDbContext db) : IVehicleRepositor
 
     public Task<VehicleWriteStatus> AddAsync(
       Vehicle vehicle,
-      Guid? qrTagId,
+      VehicleQrTag? qrLink,
       CancellationToken ct)
     {
         db.Vehicles.Add(vehicle);
-        return SaveAsync(vehicle, qrTagId, ct);
+        return SaveAsync(vehicle, qrLink, ct);
     }
 
     public Task<VehicleWriteStatus> SaveUpdateAsync(
         Vehicle vehicle,
-        Guid? qrTagId,
+        VehicleQrTag? qrLink,
         CancellationToken ct)
     {
-        return SaveAsync(vehicle, qrTagId, ct);
+        return SaveAsync(vehicle, qrLink, ct);
     }
 
     private async Task<VehicleWriteStatus> SaveAsync(
         Vehicle vehicle,
-        Guid? qrTagId,
+        VehicleQrTag? qrLink,
         CancellationToken ct)
     {
         try
         {
-            if (qrTagId is null)
-                return await db.SaveWithConflictHandlingAsync(
-                    VehicleWriteStatus.Saved, Conflicts, ct);
-
-            var tag = await db.QrTags.SingleOrDefaultAsync(
-                tag => tag.Id == qrTagId.Value && tag.IsActive,
-                ct);
-
-            if (tag is null)
-                return VehicleWriteStatus.QrUnavailable;
-
-            var linkedVehicleId = await db.VehicleQrTags
-                .Where(link =>
-                    link.QrTagId == tag.Id &&
-                    link.TenantId == vehicle.TenantId)
-                .Select(link => (Guid?)link.VehicleId)
-                .SingleOrDefaultAsync(ct);
-
-            if (linkedVehicleId.HasValue && linkedVehicleId != vehicle.Id)
-                return VehicleWriteStatus.QrConflict;
-
-            if (linkedVehicleId is null)
-            {
-                var lookup = await LookupQrAsync(vehicle.TenantId, tag.Id, ct);
-
-                if (lookup is null)
-                    return VehicleWriteStatus.QrUnavailable;
-
-                if (lookup.ConflictingVins ||
-                    (lookup.LocalVehicleId.HasValue && lookup.LocalVehicleId != vehicle.Id) ||
-                    (lookup.Vin is not null && lookup.Vin != vehicle.Vin))
-                {
-                    return VehicleWriteStatus.QrConflict;
-                }
-
-                db.VehicleQrTags.Add(tag.BindTo(vehicle));
-            }
-
-            var status = await db.SaveWithConflictHandlingAsync(
-                VehicleWriteStatus.Saved, Conflicts, ct);
+            if (qrLink is not null)
+                db.VehicleQrTags.Add(qrLink);
 
             return await db.SaveWithConflictHandlingAsync(
-            VehicleWriteStatus.Saved, Conflicts, ct);
-
-          
+                VehicleWriteStatus.Saved, Conflicts, ct);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -131,6 +91,32 @@ public sealed class VehicleRepository(OtoServisDbContext db) : IVehicleRepositor
             return VehicleWriteStatus.CustomerNotFound;
         }
     }
+
+    public Task<QrTag?> GetActiveQrTagAsync(Guid qrTagId, CancellationToken cancellationToken) =>
+        db.QrTags.AsNoTracking().SingleOrDefaultAsync(
+            tag => tag.Id == qrTagId && tag.IsActive, cancellationToken);
+
+    public Task<Guid?> GetLinkedVehicleIdAsync(
+        Guid tenantId, Guid qrTagId, CancellationToken cancellationToken) =>
+        db.VehicleQrTags
+            .Where(link => link.QrTagId == qrTagId && link.TenantId == tenantId)
+            .Select(link => (Guid?)link.VehicleId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<string>> GetLinkedVinsAsync(
+        Guid qrTagId, CancellationToken cancellationToken) =>
+        await SharedQrVehicles(qrTagId)
+            .Where(vehicle => vehicle.Vin != null)
+            .Select(vehicle => vehicle.Vin!)
+            .Distinct().Take(2).ToListAsync(cancellationToken);
+
+    private IQueryable<Vehicle> SharedQrVehicles(Guid qrTagId) =>
+        from link in db.VehicleQrTags.IgnoreQueryFilters([OtoServisDbContext.TenantFilterName])
+        join vehicle in db.Vehicles.IgnoreQueryFilters([OtoServisDbContext.TenantFilterName])
+            on new { link.TenantId, Id = link.VehicleId }
+            equals new { vehicle.TenantId, vehicle.Id }
+        where link.QrTagId == qrTagId
+        select vehicle;
 
     public async Task<QrLookupResponse?> LookupQrAsync(
     Guid tenantId,
@@ -156,7 +142,9 @@ public sealed class VehicleRepository(OtoServisDbContext db) : IVehicleRepositor
                 vehicle.Brand,
                 vehicle.Model,
                 vehicle.ModelYear,
-                vehicle.Vin)
+                vehicle.Vin,
+                false,
+                true)
         ).SingleOrDefaultAsync(cancellationToken);
 
         if (localVehicle is not null)
@@ -164,20 +152,15 @@ public sealed class VehicleRepository(OtoServisDbContext db) : IVehicleRepositor
 
         // 2. Yalnızca okutulan etikete doğrudan bağlı araçların
         // forma aktarılabilecek alanlarını oku.
-        var sharedDetails = await (
-            from link in db.VehicleQrTags.IgnoreQueryFilters()
-            join vehicle in db.Vehicles.IgnoreQueryFilters()
-                on new { link.TenantId, Id = link.VehicleId }
-                equals new { vehicle.TenantId, vehicle.Id }
-            where link.QrTagId == qrTagId
-            select new
+        var sharedDetails = await SharedQrVehicles(qrTagId)
+            .Select(vehicle => new
             {
                 vehicle.Brand,
                 vehicle.Model,
                 vehicle.ModelYear,
                 vehicle.Vin
-            }
-        ).Distinct().ToListAsync(cancellationToken);
+            })
+            .Distinct().ToListAsync(cancellationToken);
 
         var emptyForm = new QrLookupResponse(
             qrTagId, null, null, null, null, null);

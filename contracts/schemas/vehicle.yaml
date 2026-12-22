@@ -3,6 +3,7 @@ VehicleInput:
   type: object
   required: [customerId, plateNumber, brand, model]
   properties:
+    qrTagId: { type: string, format: uuid, nullable: true, writeOnly: true }
     customerId: { type: string, format: uuid }
     plateNumber: { type: string, minLength: 1, description: Boşluklar çıkarıldıktan sonra en fazla 13 karakter }
     vin: { type: string, minLength: 17, maxLength: 17, nullable: true }
@@ -13,15 +14,37 @@ VehicleInput:
     fuelType: { type: string, nullable: true }
     transmissionType: { type: string, nullable: true }
     notes: { type: string, nullable: true }
-    currentKm: { type: integer, minimum: 0, nullable: true }
+    currentKm: { type: integer, format: int32, minimum: 0, maximum: 2147483647, nullable: true }
+
+VehicleUpdateInput:
+  allOf:
+    - { $ref: 'vehicle.yaml#/VehicleInput' }
+    - type: object
+      required: [version]
+      properties:
+        version: { type: string, format: uuid }
 
 Vehicle:
   allOf:
     - { $ref: 'vehicle.yaml#/VehicleInput' }
     - type: object
-      required: [id]
+      required: [id, version]
       properties:
         id: { type: string, format: uuid }
+        version: { type: string, format: uuid }
+
+QrLookup:
+  type: object
+  required: [qrTagId, localVehicleId, brand, model, modelYear, vin, conflictingVins, isLinkedToLocalVehicle]
+  properties:
+    qrTagId: { type: string, format: uuid }
+    localVehicleId: { type: string, format: uuid, nullable: true }
+    brand: { type: string, nullable: true }
+    model: { type: string, nullable: true }
+    modelYear: { type: integer, nullable: true }
+    vin: { type: string, nullable: true }
+    conflictingVins: { type: boolean }
+    isLinkedToLocalVehicle: { type: boolean }
 
 VehiclePage:
   type: object

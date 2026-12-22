@@ -2,24 +2,23 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace OtoServis.Domain.Entities
+
+namespace OtoServis.Domain.Entities;
+
+public sealed class VehicleQrTag : TenantBaseEntity
 {
-    public sealed class VehicleQrTag
+    public Guid QrTagId { get; private set; }
+    public Guid VehicleId { get; private set; }
+
+    private VehicleQrTag()
     {
-        public Guid QrTagId { get; private set; }
-        public Guid TenantId { get; private set; }
-        public Guid VehicleId { get; private set; }
+        // EF Core için.
+    }
 
-        private VehicleQrTag()
-        {
-            // EF Core için.
-        }
-
-        internal VehicleQrTag(Guid qrTagId, Vehicle vehicle)
-        {
-            QrTagId = qrTagId;
-            TenantId = vehicle.TenantId;
-            VehicleId = vehicle.Id;
-        }
+    internal VehicleQrTag(Guid qrTagId, Vehicle vehicle)
+        : base(vehicle.TenantId)
+    {
+        QrTagId = qrTagId;
+        VehicleId = vehicle.Id;
     }
 }

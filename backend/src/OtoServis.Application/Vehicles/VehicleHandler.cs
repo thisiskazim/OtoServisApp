@@ -36,9 +36,12 @@ public sealed class VehicleHandler(
          notes: request.Notes,
             vin: request.Vin);
 
-  
+        var (qrLink, qrError) = await PrepareQrLinkAsync(vehicle, request.QrTagId, cancellationToken);
+        if (qrError.HasValue)
+            return new(qrError.Value);
+
         var status = await vehicleRepository.AddAsync(
-            vehicle, request.QrTagId, cancellationToken);
+            vehicle, qrLink, cancellationToken);
         return ToResult(status, vehicle);
     }
 
@@ -75,6 +78,9 @@ public sealed class VehicleHandler(
         if (vehicle is null)
             return new(VehicleWriteStatus.VehicleNotFound);
 
+        if (request.Version != vehicle.Version)
+            return new(VehicleWriteStatus.ConcurrentChange);
+
         if (vehicle.CustomerId != request.CustomerId)
         {
             var customer = await customerRepository.GetByIdAsync(
@@ -96,16 +102,21 @@ public sealed class VehicleHandler(
             notes: request.Notes,
             vin: request.Vin);
 
-    
+        var (qrLink, qrError) = await PrepareQrLinkAsync(vehicle, request.QrTagId, cancellationToken);
+        if (qrError.HasValue)
+            return new(qrError.Value);
+
         var status = await vehicleRepository.SaveUpdateAsync(
-            vehicle, request.QrTagId, cancellationToken);
+            vehicle, qrLink, cancellationToken);
         return ToResult(status, vehicle);
     }
 
     public async Task<PagedResponse<VehicleResponse>> ListAsync(
-        string? normalizedVin, int page, int pageSize, CancellationToken cancellationToken)
+        string? vin, int page, int pageSize, CancellationToken cancellationToken)
     {
-        var result = await vehicleRepository.ListAsync(GetTenantId(), normalizedVin, page, pageSize, cancellationToken);
+        var normalizedVin = string.IsNullOrWhiteSpace(vin) ? null : Vehicle.NormalizeVin(vin);
+        var result = await vehicleRepository.ListAsync(
+            GetTenantId(), normalizedVin, page, pageSize, cancellationToken);
         return new(result.Items.Select(VehicleResponse.From).ToArray(), result.Page, result.PageSize, result.TotalCount);
     }
 
@@ -117,6 +128,46 @@ public sealed class VehicleHandler(
             GetTenantId(),
             qrTagId,
             cancellationToken);
+    }
+
+    private async Task<(VehicleQrTag? Link, VehicleWriteStatus? Error)> PrepareQrLinkAsync(
+        Vehicle vehicle,
+        Guid? qrTagId,
+        CancellationToken cancellationToken)
+    {
+        if (qrTagId is not Guid tagId)
+            return (null, null);
+
+        var tag = await vehicleRepository.GetActiveQrTagAsync(tagId, cancellationToken);
+        if (tag is null)
+            return (null, VehicleWriteStatus.QrUnavailable);
+
+        var linkedVehicleId = await vehicleRepository.GetLinkedVehicleIdAsync(
+            vehicle.TenantId, tag.Id, cancellationToken);
+
+        if (linkedVehicleId == vehicle.Id)
+            return (null, null);
+
+        if (linkedVehicleId.HasValue)
+            return (null, VehicleWriteStatus.QrConflict);
+
+        var linkedVins = await vehicleRepository.GetLinkedVinsAsync(tag.Id, cancellationToken);
+        if (linkedVins.Count > 1)
+            return (null, VehicleWriteStatus.QrConflict);
+
+        if (linkedVins.Count == 1)
+        {
+            var linkedVin = linkedVins[0];
+            if (linkedVin != vehicle.Vin)
+                return (null, VehicleWriteStatus.QrConflict);
+
+            var existingVehicle = await vehicleRepository.GetByVinAsync(
+                vehicle.TenantId, linkedVin, cancellationToken);
+            if (existingVehicle is not null && existingVehicle.Id != vehicle.Id)
+                return (null, VehicleWriteStatus.QrConflict);
+        }
+
+        return (tag.BindTo(vehicle), null);
     }
 
     private Guid GetTenantId() =>
